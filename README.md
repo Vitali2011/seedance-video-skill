@@ -102,3 +102,7 @@ evals/evals.json            test prompts for the skill
 ```
 
 Your OpenRouter key stays in your environment or `.env`; it is never stored in this repository or printed.
+
+## License
+
+MIT — see `LICENSE`.

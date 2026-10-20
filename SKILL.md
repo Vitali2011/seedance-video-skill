@@ -10,6 +10,7 @@ description: >
   clip, Reels/TikTok/Shorts video, video ad, animate a picture, continue or reshoot a clip, write a Seedance prompt,
   explain why a take went wrong, or estimate what a clip costs - even if Seedance is not named. Not for other video
   models (Veo, Kling, Sora, Runway) or for editing titles and music over a finished clip.
+license: MIT
 compatibility: Python 3.9+; ffmpeg for frame review and continuation (Pillow optional); network access and an OPENROUTER_API_KEY for pricing and generation.
 ---
 
