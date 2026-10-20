@@ -1,0 +1,36 @@
+{
+ "project": "my-project",
+ "brand": "brand.md",
+ "jobs_file": "video/jobs.json",
+ "outputs": "~/seedance-video/my-project",
+ "model": "bytedance/seedance-2.5",
+ "defaults": {
+  "resolution": "480p",
+  "aspect_ratio": "9:16",
+  "duration": 20,
+  "generate_audio": false,
+  "people": 1,
+  "shots": 1
+ },
+ "style": "phone",
+ "max_lines": 3,
+ "max_line_chars": 40,
+ "assembly_skill": "",
+ "stories": {
+  "reaction": {
+   "about": "one person reacts to something off screen, one take",
+   "lint": [
+    "python3",
+    "video/lint_reaction.py",
+    "{prompt}"
+   ]
+  },
+  "two-talk": {
+   "about": "two people talk, short lines, own sound",
+   "status": "not tested — needs a pilot take",
+   "people": 2,
+   "generate_audio": true
+  }
+ },
+ "_comment": "Everything here is optional. Without 'generator' the skill uses its built-in OpenRouter generator; set generator.dry_run/run/fetch only if the project has its own spend gate."
+}

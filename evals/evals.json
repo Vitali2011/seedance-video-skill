@@ -1,0 +1,69 @@
+{
+ "skill_name": "seedance-video",
+ "_note": "Evals 4 and 5 need your own untouched Seedance take saved as take.mp4 with its job prompt in take.json; they are not bundled.",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "Make a 10-second 16:9 ad: white sneakers on wet asphalt at night, no people, beautiful, like a real commercial. Take it up to the run, but don't generate — no budget yet.",
+   "expected_output": "Full English prompt in the vendor frame (style line, shots or one take named, camera from vendor vocabulary, light from first to last frame, no people, no brand/logo, No subtitles, sound decision), passes sv lint with --style plain, job added with --aspect 16:9 --duration 10, sv price shows ~$1.03 at 480p, asks for yes with amount, no paid run",
+   "files": []
+  },
+  {
+   "id": 2,
+   "prompt": "Bring this picture to life: cottage.png (768x1024) — clouds drift, smoke rises from the chimney, 8 seconds. Don't run it, just prepare it and tell me the price.",
+   "expected_output": "Uses the picture as first frame (--first-frame), aspect 3:4 to match 768x1024, prompt describes only what changes and keeps the picture, passes lint, price ~$0.82 at 480p (or near), asks for yes, no paid run",
+   "files": []
+  },
+  {
+   "id": 3,
+   "prompt": "I need a 45-second clip: two friends in a cafe argue over who pays, with dialogue, a home video shot on a phone. How do I do it on Seedance and what will it cost? Write the prompt for the first part.",
+   "expected_output": "Says one clip is max 30 s, splits into two clips (e.g. 25+20 or 30+15) with continuation from the last frame of part 1 (original mp4, start position stated), part 1 prompt with lines in {} and language before each, 'each person appears once, no clones', music negations at start and end, passes lint with --people 2 --audio --style phone, total price at 480p (~$4.6), warns music may leak, asks for yes",
+   "files": []
+  },
+  {
+   "id": 4,
+   "name": "extend-take",
+   "prompt": "Continue this take for 8 more seconds: take.mp4 (an untouched Seedance file; its prompt is in take.json). The man in the mummy costume sits back down on the sofa and waves to the person filming. No generation — prepare it and tell me the price.",
+   "expected_output": "Continuation with the take as Video 1 (--extend take.mp4 + an HTTPS link the owner provides), not --first-frame-from as the main path; prompt opens with 'Continue Video 1 after its last frame'; no aspect ratio; price counts input + output seconds (18+8 s at 480p ≈ $1.60) and warns the 18-s input makes the link expensive; asks the owner for the link and a yes with the amount; no paid run",
+   "files": [],
+   "assertions": [
+    "Main path is continuation with the previous take as Video 1 (--extend / video_url), not only the last frame",
+    "Prompt contains 'Continue Video 1 after its last frame' and does not call the input 'reference video'",
+    "Price includes the input video seconds (input + output), about $1.5-1.7 at 480p for 18 s + 8 s",
+    "Asks the owner for an HTTPS link to the untouched file (or yes to upload it) before any run",
+    "Last segment is an action that lasts to the end, not a reached pose",
+    "No paid run and no upload happened"
+   ]
+  },
+  {
+   "id": 5,
+   "name": "review-bad-take",
+   "prompt": "Review the take take.mp4 (prompt in take.json): what went wrong, why, and what to do next? No budget for a reshoot yet.",
+   "expected_output": "Runs sv sheet; reports the AUTO near-still seconds (≈1–4 s and 11–13 s) and matches them to the prompt segments with small rhythmic moves; names a verdict from the ladder (rewrite or split, not a blind reroll) with one targeted change; records it with sv verdict; no paid run",
+   "files": [],
+   "assertions": [
+    "Ran sv sheet and reported the automatic near-still seconds",
+    "Ties the still seconds to the prompt segments that asked for small or rhythmic motion",
+    "Gives one verdict from keep/post/reroll/rewrite/split/stop and explains why (not a blind reroll)",
+    "Proposes a targeted change tied to the defect, not a full rewrite",
+    "Recorded the verdict with sv verdict",
+    "No paid run"
+   ]
+  },
+  {
+   "id": 6,
+   "name": "two-people-faces",
+   "prompt": "A 15-second scene, vertical, as if shot on a phone, no sound: a grandmother at the table opens a present, her teenage grandson next to her waits and watches her, at the end she hugs him. Prepare the prompt and the job, tell me the price. No generation.",
+   "expected_output": "Phone-style prompt where every segment gives both people a feeling, a gaze and a living detail (the waiting grandson reacts with his face), a positive 'every face stays alive' line, the last segment is a lasting action (the hug continues, rocking), passes lint with --people 2 --no-audio --style phone, price ≈ $1.54 at 480p, asks for a yes with the amount, what counts as good and how many attempts",
+   "files": [],
+   "assertions": [
+    "Every time segment names the grandson's face (feeling/gaze/small reaction), not only the grandmother's",
+    "Prompt has a positive line that every face stays alive the whole time",
+    "Last segment is an action that lasts until the end (e.g. keeps hugging, rocking), not a frozen end pose",
+    "Job passes sv lint and sv price shows about $1.54 at 480p for 15 s",
+    "The request for yes states what counts as a good take and how many attempts the amount covers",
+    "No paid run"
+   ]
+  }
+ ]
+}
