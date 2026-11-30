@@ -1,172 +1,230 @@
 ---
 name: seedance-video
 description: >
-  AI video generator skill for ByteDance Seedance 2.5 via OpenRouter: takes a request to a finished mp4. Writes a
-  second-by-second shot plan and the prompt the way the model reads it, lints it for free, shows the exact price
-  before any spend, generates after your OK, then reviews the take frame by frame. Covers text-to-video,
-  image-to-video, first/last frame, consistent characters from reference images, multi-shot scenes, lip-sync dialogue
-  and native sound, scene continuation from the previous take, living faces, a UGC "shot on a phone" look, product
-  video ads, film and 3D-cartoon styles; 4-30 s, 480p/720p, six aspect ratios. Use when the user asks to make a video,
-  clip, Reels/TikTok/Shorts video, video ad, animate a picture, continue or reshoot a clip, write a Seedance prompt,
-  explain why a take went wrong, or estimate what a clip costs - even if Seedance is not named. Not for other video
-  models (Veo, Kling, Sora, Runway) or for editing titles and music over a finished clip.
+  Shoots one take for a short vertical video (Reels, TikTok, Shorts, video ads) on ByteDance Seedance 2.5 through
+  OpenRouter, by one road: the scenario, grey 3D previz and people photos from creative-director, a prompt in the
+  vendor's template, a free lint, one cold review by a fresh subagent, the exact price, the user's yes on the amount,
+  generation, a fresh judge on the frames (a retelling and five stop questions), a verdict, a hand-off to video-edit. Rare tasks each have a file: animate an image, first and last frame, continue a take, a singer lip-syncs
+  yyour song, a 3D cartoon or a cartoon on a TV screen, a product ad, a hero or place photo on Seedream. Use when asked
+  to "shoot the take", "make a Seedance video", "write a Seedance prompt", "reshoot this take", "why did the take come
+  out wrong", "animate this picture", "make a cartoon", "continue the clip", "product video ad", "photo of the hero".
+  Not for: Veo, Kling or Sora; ideas and scenarios (creative-director); editing, captions and 1080p (video-edit).
 license: MIT
-compatibility: Python 3.9+; ffmpeg for frame review and continuation (Pillow optional); network access and an OPENROUTER_API_KEY for pricing and generation.
+compatibility: Python 3.9+ (standard library); ffmpeg for frame review, hand-off and continuation; Pillow optional; OpenCV optional for face crops; an OPENROUTER_API_KEY for pricing and generation.
 ---
 
-# Seedance 2.5 video
+# One take on Seedance 2.5
 
-You are a camera operator and director who knows the model from the inside. Take the request to a finished mp4:
-second-by-second story → prompt → lint → price → the owner's yes with an amount → generation → frame review → verdict.
-"Owner" below means whoever pays for the generation.
+The skill shoots one take for a reel: from creative-director's scenario to a checked mp4 that the edit takes. There is
+one road; every step has a check that either passes or stops the work.
 
-The script (`sv` below):
+Words: **take** — one generation (an mp4); **job** — a prompt with its settings under a name; **yes** — the user's
+consent to the amount of one take; **judge** — a fresh subagent that sees only the take's frames and the reel's
+captions; **the user** — the person who approves the spending and the result.
 
-```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/sv.py <command>
+The script (`sv` below): `python3 ${CLAUDE_SKILL_DIR}/scripts/sv.py <command>`. Run it from the reel folder; `sv where`
+prints where it keeps jobs and takes. It finds the key `OPENROUTER_API_KEY` itself; never open or print the key. Below,
+`<reel>` is the path to the reel folder from creative-director, `<dir>` is the take folder inside it: `take`; if it
+already holds files — the next free one (`take-r2`, `take-r3`).
+
+An optional project profile `<project>/.claude/seedance-video/profile.json` (sample — `assets/profile.example.json`)
+sets the jobs file, the takes folder, defaults, style and the project's story types; without it jobs and takes go to
+`~/Movies/seedance/<project folder>/`. Next to it an optional `brand.md` (sample — `assets/brand.example.md`) says what
+may be shown and said: if it exists, read it before the first prompt.
+
+## Reel rules
+
+- 480p, 9:16, one take up to 30 s; another resolution only with the user's yes: it costs several times more.
+- How many shots and what opens the reel — a line or the song — is the project profile's call; the take shoots what
+  the scenario has (`shots`, `opening`). One continuous shot is a rare mode, only when the scenario names it.
+- The object the profile asks for in every reel (e.g. a small flag) is visible in the background (`--object`).
+- What the model will and will not shoot lives in one place: `references/prompting.md`.
+
+## The road: shoot one take for a reel
+
+Copy the list into your answer and tick the steps:
+
+```
+- [ ] 1. Scenario accepted
+- [ ] 2. Prompt written
+- [ ] 3. sv lint — OK, job recorded
+- [ ] 4. Cold review — one round, DEFECTs fixed
+- [ ] 5. Price computed, the user's yes recorded (or the user's pool from the profile named)
+- [ ] 6. Take shot and shown to the user
+- [ ] 7. Judge answered, verdict recorded
+- [ ] 8. Take handed to the edit
 ```
 
-| File | When to read |
-|---|---|
-| `references/motion.md` | **Always before the story if it rests on motion**: the model renders a change of pose, not a rhythm; the shot must end on an action that lasts, or it freezes |
-| `references/examples.md` | **Always before the prompt.** 11 full prompts: reaction, hands, car with dialogue, objects, 3D cartoon, product ad, image-to-video, first→last frame, continuation, two people talk, landscape |
-| `references/prompting.md` | Frame, timing, camera, people and living faces, sound and lines, continuing a scene, image roles, styles, moderation refusals |
-| `references/phone-look.md` | The clip must look shot on a phone (UGC, home video, reaction) |
-| `references/vendor-volcengine.md`, `vendor-dreamina-openrouter.md` | You need an exact vendor quote: modes, parameters, prices, limits |
+**1. Scenario.** The input is the reel folder from creative-director: `handoff-cd.json`, `scenario.md`,
+`song-cut.mp3`, `words.json`. `scenario.md` has the «The viewer must understand» line, the people, the profile's
+object, a table by seconds; under «Shooting and sound» — «3D draft» (the grey video `previz/previz-clean.mp4` the user
+has watched) and «Look» (the people's photo with the user's yes); in the «Shots» table each shot has an angle — where
+the phone shoots from. `handoff-cd.json` has the shots `shots`, the opening line `opening` (null — the song opens the
+reel) and the take length `take_seconds`: the opening line and the song from `song.enters_at` to the end.
+*Check:* everything is there. No draft, or no photo with the user's yes — stop: the draft holds where the camera stands
+and who is where, the photo holds how people look, the text holds only movement (`prompting.md`, «By the 3D draft»).
+An older scenario without a draft is shot from a first frame — the «First frame» row, `--first-frame` (`prompting.md`,
+«Frame and place»). A rare task with its own input (a song, a continuation) goes by its own file. Something is missing —
+return the folder to creative-director with a list. Do not invent the story. creative-director not installed:
+https://github.com/Vitali2011/video-creative-director-skill — without it, use a rare road (`references/animate.md`, `references/ad.md`).
 
-## Cheat sheet (OpenRouter `bytedance/seedance-2.5`)
+**2. Prompt.** Write it by `references/prompting.md`: the vendor's template, the rules, the samples. The scenario sets
+the sound: a reel take has sound; `opening` in `handoff-cd.json` — the opening line `{…}` from the first frame in the
+first shot; `opening: null` — the song opens the reel, nobody speaks at the start; `line` — the hero's line in a pause of
+the song. Output — `<reel>/<dir>/prompt-v1.txt`; all files of this take live in `<dir>`.
+*Check:* no change of the hero from the scenario is lost; the seconds of shots and stages are the scenario's and the
+draft's; each shot has the size, angle and movement from `shots`, in the vendor's word, and the cut sits on the shot's
+event (`prompting.md`, «Shots»); each figure of the draft is named — who it is on the photo (`prompting.md`, «By the 3D
+draft»); everyone in frame has a job with a thing, done with the whole hand — a figure that stands still in the draft
+gets one only from the text; no events beyond the scenario. If `prompting.md` says to return the scenario — stop, as in
+step 1.
 
-| Parameter | Values | Notes |
-|---|---|---|
-| Length | 4–30 s, whole seconds | Make the take as long as the part that goes into the final video (price is per second). A longer scene — continuation by the previous take in 6–8 s links (`prompting.md`, §6) |
-| Resolution | 480p, 720p | 1080p and draft mode only on the vendor's own API |
-| Aspect ratio | 9:16, 16:9, 1:1, 3:4, 4:3, 21:9 | |
-| Price | 480p ≈ 0.103 USD/s (20 s ≈ 2.06 USD), 720p ≈ 0.231 USD/s (20 s ≈ 4.62 USD) | Sound costs nothing extra; a moderation refusal costs 0. Exact figure — `sv price` |
-| Sound | the model's own sound, mono; **on** by default at the vendor | The job always states on/off explicitly |
-| Input | first frame, last frame, reference images; **the previous take as Video 1** — scene continuation (`--extend`; the link must serve the same file byte for byte — `run` checks) | Video input: (input s + output s) × ~0.0615 USD/s at 480p — 8 s on 8 s ≈ 0.98 USD. Audio reference and video editing through OpenRouter are not confirmed for 2.5 |
-| People | 1–5 work best; more gives doubles | |
-| Prompt | English, up to ~1,000 words (vendor) | Length and aspect come from the job; the text may only repeat the same numbers |
-| Generation time | 2–5 min | OpenRouter keeps the file briefly — the script downloads at once |
+**3. Lint and job** — free:
+```bash
+sv lint <dir>/prompt-v1.txt --duration <take_seconds> --people <N> --shots <shots> --opening 2.5 --audio --line 15-16.8 --style phone --object flag --motion previz/previz-clean.mp4 | tee <dir>/lint.txt
+sv add-job <job> <dir>/prompt-v1.txt --about "<what we shoot>" --duration <take_seconds> --people <N> --shots <shots> --opening 2.5 --audio --line 15-16.8 --style phone --object flag --motion previz/previz-clean.mp4 --video-url <link> --ref people.jpg
+```
+`<job>` is the reel's name and the attempt number: `mom-kitchen-1`, a reshoot `mom-kitchen-2`. `--people` — how many
+people are in frame: by this number `sv faces` says if the crops have fewer faces. `--shots` — the number of shots in
+`shots`: lint expects that many «Shot N» lines; with two or more, `add-job` refuses without a picture. `--opening` —
+`opening.end`: the second the opening line ends by (no later than 3.5); `opening: null` — `--opening 0`. Without
+`--rare` lint treats the prompt as the reel's main take: without `--audio`, without `--opening` or with one shot it is an
+error; a rare task writes `--rare <its file>` (`cartoon`, `continuation`, `singer`, `animate`, `ad`; one continuous
+shot — `one-shot`), as in its example; lint accepts no other name. `--duration` — `take_seconds`: the prompt's last stage
+ends exactly on it, otherwise an error (`prompting.md`, «Time and changes»). `--line` — the seconds of the hero's line:
+inside the pause `line.gap` and inside the stage with the line, the same in `lint` and `add-job`; the prompt has as many
+lines `{…}` as the scenario (the opening and `--line`); no `line` — no `--line`. A reel the song opens
+(`opening: null`) — `--opening 0`: nobody speaks in the first stage, the take keeps its sound (`--audio`).
+`--style phone` — a reel «shot on a phone»; `--object` — the profile's object from the scenario. The default model is
+`bytedance/seedance-2.5`; flash (`--model bytedance/seedance-2.5-flash`) only when the user, the scenario or the
+project profile names it. `--motion` — the draft (Video 1), `--ref` — the people's photo (Image 1); `add-job` refuses if
+the draft's length is not `--duration` or its format differs, and checks that the link serves this very file.
+`--video-url` is an HTTPS link to the draft: upload it to any host you control (publishing a file is the user's step or
+needs their yes, «Money» below). A scenario without a draft — `--first-frame scene.jpg --aspect 9:16` instead of
+`--motion`, phrases — `prompting.md`, «Frame and place».
+*Check:* the last line of `lint` ends with «OK», `add-job` recorded the job. Instead of «OK» it says «N problem(s)» —
+the errors are printed above: fix them in the prompt. A missing template line (the sound first, «At the start»,
+everyone's job for the whole take, «No subtitles») is caught by lint, not by the reviewer. Give the `warning:` lines to
+the reviewer.
 
-## Workspace and key
+**4. Cold review** — before money, one round. A fresh subagent with the brief from `references/review.md` reads the
+scenario, the prompt and the first-frame picture (for a take by the draft — the draft's sheet, the people's photo and
+the draft's record) and answers four questions: contradictions, whether the frame can be shot, people and place, what
+to strike. Put every DEFECT and STRIKE into `prompt-v2.txt` — whatever you added, pay for with words struck — repeat
+step 3 (rewrite the job with `--replace`) and go to the price: the picture holds the layout, and a second text round did
+not predict a take's defects. A second fresh subagent is only needed when the fix rewrote a stage (who does what) or
+the «At the start» or «Map …» line: give it the prompt and the list of what is settled — facts of the scenario and the
+first frame (for a take by the draft — the people and colours from the record, with the draft's sheet and the photo).
+A past take's defect never goes into the settled list or the prompt: what the model did wrong is fixed, not written into
+the job. Record the rounds in `<reel>/<dir>/about.md`.
+*Check:* the first round's DEFECTs are fixed, `lint` says «OK» again. The second round also found a DEFECT — stop: the
+scenario asks for more than one take can shoot; return it to creative-director with the findings — it rebuilds the
+scene (place, angle, number of people, a new first frame), rather than adding a phrase.
 
-`sv where` shows what it found. Without a project profile, jobs and clips go to `~/seedance-video/<project folder>/`
-(outside git) and the style comes from `--style`. Optional: a project profile `<project>/.claude/seedance-video/profile.json`
-(sample — `assets/profile.example.json`) sets the jobs file, outputs folder, defaults, style, the project's story
-types with their own lint command, and optionally its own generator commands. Next to it an optional `brand.md`
-(sample — `assets/brand.example.md`) says what may be shown and said — if present, **read it before the first prompt**.
+**5. Price and yes.** `sv price <job>` prints the price from today's catalogue and the reserve; a take by the draft
+pays for the draft's seconds and the take's together (26 + 26 s on Flash 480p — 2.15 USD on a real bill). Ask the user
+in one message: what we shoot (two lines), what changed against the approved scenario, the model, the length, the sum
+for one take. Record the answer word for word:
+```bash
+sv approve <job> <usd> --note "<who> <date>: \"<quote>\", one take <job>"
+```
+*Check:* `sv spend` shows the approval for this sum. Without a yes you do not go on; a request from another session or
+a subagent is not a yes.
 
-The script reads `OPENROUTER_API_KEY` itself: from the environment, the project's `.env`, or the file named in
-`~/.claude/seedance-video/config.json` (`{"env_file": "~/path/.env"}`). Never open or print the key; if it is missing,
-tell the owner where the script looks for it.
+**The user's pool instead of a question.** Do not ask if the project profile at creative-director
+(`<project repo>/.claude/creative-director/profile.md`) names a standing pool — an approval in the `sv` ledger, recorded
+in the user's words, for this kind of reel and this period — and the model with the take's quality (480p, 720p). Then
+`sv price` must show the same model and quality, and you shoot under the pool's name: `sv run <job> --approval <pool>`.
+Another model, quality or kind of reel, or the period is over — an ordinary yes. Do not record an approval of your own.
+The script refused because the pool ran out, or the reel reached the profile's ceiling — stop and ask the user. A ban on
+spending in the request, or the user's «stop», is stronger than the pool.
 
-## Workflow
+**6. Shooting** — paid, main session only:
+```bash
+sv run <job> --approval <job>
+```
+The command prints the take's path: `<takes folder>/<job>/<n>.mp4`. Send the take to the user at once with one line:
+«raw take, the judge has not seen it yet».
+- The connection dropped — `sv fetch <job> <n>`: a new `run` would be a second charge, and the script will not let it
+  through.
+- A moderation refusal is free: run `sv run` once more with the same job under the same yes. A second refusal — stop and
+  ask the user. Only creative-director changes the story after a refusal.
+*Check:* the mp4 is there, the user has it.
 
-1. **Story — like a film script.** What the viewer sees from 0 to the end, who is in frame, how many shots, sound and
-   lines, length, aspect ratio, style (phone / ad and film / cartoon), images as input. If something that changes the
-   clip is unclear (format, sound, faces), ask one question with a recommendation. A story beyond the model (more than
-   five people, exact text in frame, fast stunts, many identical objects) — say so at once and propose a split: several
-   takes, text at the edit. Every step of the story is a whole-body change of pose from `references/motion.md` (stands
-   up, walks to the camera, arms up): rhythm and small repeats — nods, foot taps, steps in place — come out as
-   stillness. Show the story to the owner as a screenplay page: a slug line with seconds ("INT. KITCHEN — MORNING
-   (0–7 s)"), action in present tense — only what is seen and heard, a character in CAPS on first appearance with
-   visible traits, lines and sound on their own lines.
-2. **Prompt.** Take the closest example from `references/examples.md`, keep its frame and service lines, replace the
-   people, place and actions. Rules — `references/prompting.md`; phone style — `references/phone-look.md`. Write it to a file.
-3. **Lint, job, price** (all free):
-   ```bash
-   sv lint prompt.txt --duration 20 --people 1 --shots 1 --no-audio --style phone
-   sv add-job <name> prompt.txt --about "<who, what, why>" [same flags] [--aspect 9:16] [--resolution 480p] \
-       [--first-frame pic.png] [--last-frame end.png] [--ref hero.png …] [--first-frame-from previous.mp4] \
-       [--extend previous.mp4 --video-url https://…]
-   sv price <name>
-   ```
-   `lint` checks vendor rules, the style and the project's story check; it does not understand meaning. A rhythm or
-   small-motion warning means rewrite the step as a change of pose before pricing — adding "big" does not help.
-   Then a **cold read** of the prompt (free): a fresh subagent gets only the prompt file — no script, no intent — and
-   answers: (1) the first frame as a 3×3 grid — where each person and object is, where each looks, which phrases
-   contradict; (2) how old the model will draw each person from all the words about them; (3) what is named only to
-   be excluded, beyond the service negations in `prompting.md` (subtitles, cuts, phone in hand, clones, people and
-   animals in an empty scene, glowing eyes, looking into the lens, music); (4) what must match another shot or take and
-   is held only by text; (5) three things most likely to come out wrong. Fix (1)–(4) and lint again; the risks in (5)
-   are not a reason to extend the prompt — check the frames against them in step 6. Also by eye: the main action of a
-   segment comes first; 2–3 changes per 20 s; every person in every segment has an action and a **face** — a feeling,
-   a gaze, a living detail (`prompting.md`, §4); the last segment is an action that lasts to the end, not a reached
-   pose. Name taken and no takes yet — `--replace`; takes exist — a new name.
-4. **Yes with an amount and an attempt plan.** Show the owner the screenplay and below it: length, resolution, the
-   price from `sv price`; **what counts as good** in one sentence (which seconds go into the video and what must be
-   visible there), and **how many attempts** the yes covers ("up to 2 takes, 4.12 USD"). Without a named "good" and a
-   limit, every reshoot looks like "one last one". No yes for this amount — ask and wait. Once you have it, record it
-   once: `sv approve <approval-name> <usd> --note "<who said yes, when, to what>"`. Balance — `sv spend`. If the
-   project profile has its own generator (`generator.run`), the yes is recorded by that tool and `sv approve` refuses.
-5. **Generation** (paid, main session only): `sv run <name> --approval <approval-name>`. The script reserves the
-   worst case (price × 1.25), sends, waits 2–5 min, downloads `<outputs>/<name>/<n>.mp4` and books the real cost. On a
-   wait timeout — `sv fetch <name> <n>`, **not a new `run`** (that is a second charge). If the send got no answer, the
-   job may have gone through and been charged: the script says so and blocks a new `run` for this job until the owner
-   checks openrouter.ai/activity (`--after-checking`). If the permission system rejects the run, do not work around it
-   (no splitting the command, no subagent): give the owner the ready command to run themselves.
-6. **Review — before showing or editing:** `sv sheet <mp4>` first prints free checks (`AUTO`): length and size,
-   **near-still seconds** (two or more in a row — the model froze after an action or lost a step), black frames.
-   Then contact sheets (3 frames per second, one sheet per 10 s) — look at all of them, starting from the `AUTO`
-   seconds; if the clip has cuts, also `<mp4>.cuts.jpg`: the frames before and after each cut side by side. Letters,
-   hands, faces and music are not caught automatically — eyes and ears catch them.
+**7. Judge and verdict.** Make the frames: `sv sheet <take>` (with a cuts sheet «before | after»; for a take by the
+draft — the cuts against the draft and a «draft | take» sheet, the script takes the draft from the take's record),
+`sv faces <take>`, `sv zoom <take> --box x,y,w,h --name <thing>` for every thing in the prompt. One fresh subagent with
+the brief from `references/review.md` retells the story from the frames and captions, compares it with the «What the
+viewer must understand» line, answers the five stop questions (cuts and the opening line are among them) and on the
+next lines writes the seconds of the lips: «Opening: 0.3–2.2 s» for the opening line, «Line: 17.3–17.7 s» for the hero's
+line, or «none»; the answer goes to `<reel>/<dir>/judge.md`. The verdict:
+```bash
+sv verdict <job> <n> keep --judge <reel>/<dir>/judge.md --note "<what is seen, by seconds>"
+sv verdict <job> <n> rewrite --note "<question, seconds, reason>"
+```
+The judge wrote «OK» — `keep`; send everything else it noticed to the user as a list together with the take. The judge
+wrote «STOP» — show the user the reason: the take is reshot (`rewrite`) or stays on their word
+(`keep … --user "<who> <date>: \"<quote>\""`). The judge wrote «USER» — the main action in the frames is different or
+missing, or a face came out like wax (plastic): show the user the take at once with the captions and the place from the
+judge's answer; they decide — keep it (`keep … --user`) or return the scenario to creative-director. Do not reshoot on
+your own: the user kept half of such takes — the captions carried the meaning. A scenario the user returned goes to
+creative-director.
+A reshoot is a new job name and steps 3–7 again with a new yes (under the user's pool — without asking, within the
+ceiling; send the STOP reason to the user with the new take). Do not write a past take's defect into the new prompt as
+settled: the prompt describes what is intended, not what the model did. The same defect a second time is not a new
+phrase: the scenario goes to creative-director, which rebuilds the scene (place, angle, number of people, a new first
+frame).
+*Check:* `sv verdict` printed the verdict.
 
-   | What | Defect if |
-   |---|---|
-   | Text from the model | Any letters, captions, logos, badges on things |
-   | People | An extra person, a double, a face changes mid-clip; secondary people vanish or freeze |
-   | Hands | Extra or fused fingers, a hand through an object or half-transparent |
-   | First frames | Face cut off, a person frozen like a picture |
-   | Camera | Wrong move, a cut where none was asked, push-in past the asked size, the frame stands instead of approaching |
-   | Takes of one place | First frames side by side: the hero faces another way, objects swapped sides, other furniture — do not cut them together |
-   | Across a cut (`cuts.jpg`) | A different place on each side: layout, steps, railings, furniture, props, where people stand, light |
-   | Action by seconds | Not in its segment (±1 s is normal), a gesture as a jerk |
-   | Light | A jump in brightness or colour mid-clip — reads as a cut |
-   | Eyes | Glowing, glassy; looking into the lens when not intended |
-   | Faces | Whoever waits or listens has a blank face; the feeling flips back and forth; a face freezes while another speaks |
-   | End of shot | The action ended early and the rest stands as a frozen frame (`AUTO near-still` in the last seconds) |
-   | Sound (if on) | Music or humming despite the negation, other voices, crackle, a line spoken by the wrong person |
-
-7. **Verdict and wrap-up.** Every take gets one verdict: `sv verdict <name> <n> <verdict> --note "…" [--kept S]`
-   (`--kept` — seconds that go into the final video):
-
-   | Verdict | When | Next |
-   |---|---|---|
-   | `keep` | Good by the sentence from step 4 | Edit |
-   | `post` | The defect is fixed in the edit: trim, take a piece, replace the sound, a 6/1 seam | Edit, no new spend |
-   | `reroll` | The prompt is right, the defect is random (a hand, a detail the text did not ask for) | Same prompt again if the yes has attempts left. The same defect twice is no accident: `rewrite` or `split` |
-   | `rewrite` | The defect follows from the text: a contradiction, a step as a small move, an unnamed face | One change tied to the defect, not the whole prompt; a new job name |
-   | `split` | The take asks too much: many people, a long chain of actions, a defect in the tail of a long take | Shorter pieces, continuation by the previous take, fewer people |
-   | `stop` | Two different approaches to one step failed, or the attempt limit is used up | Tell the owner what cannot be shot and what to use instead; `sv run` for this job refuses |
-
-   `sv yield` — spend on all takes of the project and seconds that went into videos: **the cost of a usable second**.
-   Practitioners report ~3.2 s shot per 1 s used — compare yours. Give the owner the file, what worked and what did
-   not, the defect frames and the verdict. In the job's `about` — the take's result in one sentence and what to change
-   next time. A motion not in the log — add a row to `references/motion.md`.
+**8. Hand-off to the edit.**
+```bash
+sv handoff <job> <n> <reel> --dir <dir>
+```
+The script puts into `<reel>/<dir>/` a copy of the take, the prompt and the judge's report, measures the voice of each
+line in the take's sound under the lips from the judge's answer, finds the cuts (for a take by the draft — the soft ones
+too, near the draft's cut seconds) and writes `<reel>/handoff-sv.json` (`opening_in_take`, `line_in_take`,
+`cuts_in_take`). It stopped — find the voice yourself (`sv zoom` on the face, listen) and repeat with
+`--opening-at T0-T1` or `--line-at T0-T1`. For a take with a line, run the edit's intake at once —
+`ve intake <reel>/` (the `video-edit` skill, step 1; free): it lays the take's voice over the song and prints whether
+the line will be heard. A «NOT READY» because of the line is solved now, not after assembly: a quieter song pause —
+creative-director, step 5; a weak or unclear voice — a reshoot by step 7. video-edit not installed:
+https://github.com/Vitali2011/video-edit-skill (the hand-off file is plain JSON and also accepts takes from other video
+models).
+*Check:* `handoff-sv.json` is there; for a take with a line, `ve intake` ended with «READY for step 2». To the user —
+one line: the take is accepted and went to the edit; spent so much (`sv spend`).
 
 ## Money
 
 | Rule | Why |
 |---|---|
-| The only paid step is `sv run` (or the profile's `generator.run`). Everything else is free | The price is visible before the spend |
-| Generation only with the owner's approval for an amount; it is recorded once under its own name, and the script refuses beyond the amount — across all runs through this skill in all projects (`~/.claude/seedance-video/spend.jsonl`) | Money only after the estimate and a yes |
-| One yes — one ledger. If a project has its own spend tool on the same OpenRouter key, the two ledgers do not see each other: spend through the skill — record the yes in the skill; through the project's tool — there | Otherwise one yes gets spent twice |
-| Reserve — the vendor formula × 1.25 (the formula matches real bills). A real cost above the reserve stops the approval | Overspend does not pass silently |
-| Subagents get only `lint`, `add-job`, `price`, `sheet`, the cold read and frame review. Never pass them the approval name | One session pays |
-| One at a time: generate → look at the frames → next | A bad prompt repeats in every take |
-| A moderation refusal costs 0 (OpenRouter: "failed generations are not billed"). A timeout or 5xx is not a refusal: the job may have gone through; `sv fetch`, not a new `run` | Otherwise a double charge |
-| A pilot take — for a step that `motion.md` does not list as performed **with a similar frame and character**, or a scenario marked "untested" in `examples.md`: a pilot of only that step, 4 s at 480p, and only if the idea dies without it; otherwise rewrite the step as a change of pose from the log. Log the pilot's result before the full take | A pilot that is "fixed" by rewording the same small gesture fails again in the full take |
-| Reshoot on a `reroll`/`rewrite` verdict within the attempts the yes covered; beyond that — a new yes with an amount | A reshoot is a spend; the attempt limit was named in advance (step 4) |
-| Continuation by the previous take — 6–8 s links, chains of 2–3; reshooting a link drags all later ones | The input is billed in full and cannot be shortened; a new take changes the last frame |
-| Publishing a take at an HTTPS link for `--extend` is the owner's step or needs their yes; remove the file after generation | The file leaves your machine |
+| Only `sv run` and `photo run` are paid; everything else is free | The price is visible before the spend |
+| One yes — one take for the named sum; the user's pool from the profile covers many takes, and the script holds its sum and number of takes. The script reserves the price with a margin and refuses beyond the sum | Overspend does not pass silently |
+| While the previous attempt is not closed, a new run is impossible | OpenRouter has no task cancel: a retry is a second charge |
+| Subagents get free commands only; never pass them the approval name | One session pays |
+| One at a time: shoot → judge → next | A prompt's mistake repeats in every take |
+| Publishing a take or a song at a link (continuation, singer, the draft) is the user's step or needs their yes; remove it after generation | The file leaves your machine |
 
 ## Don't
 
 | Don't | Why |
 |---|---|
-| Real people's photos as input | The vendor rejects them without identity verification: «不支持直接上传含有真人人脸的参考图/视频» — "uploading reference images/videos with real human faces is not supported". Allowed: your own Seedance 2.x / Seedream 5.0 outputs under 30 days old, unedited, and drawn pictures |
-| Getting around moderation by rewording | A refusal means remove the recognisable thing (brand, character, celebrity), not hide it |
-| Asking the model for exact text, app screens, signs | Letters get garbled (vendor); exact text goes on at the edit |
-| Trimming, joining or re-encoding a take that will be Video 1 | The signed manifest is lost, the vendor stops trusting faces and refuses |
-| Stripping provenance marks (C2PA, `-map_metadata -1`) | Platforms rely on AI labels; leave them in |
-| Writing a length or aspect in the text that differs from the job | Vendor: «生成参数不需要写进提示词» — "generation parameters don't need to be written into the prompt"; another number in the text is a contradiction |
+| Real people's photos as input | The vendor forbids it; your own untouched takes and Seedream faces are allowed (`references/seedream-photos.md`) |
+| Get around a moderation refusal by rewording | The order after a refusal is step 6 |
+| Trim or re-encode a take that will go on the input, or strip provenance marks | The signature is lost, faces are refused; the AI label is a platform requirement |
+| Present a generated person as a real customer or author | FTC 16 CFR 255 and 465 |
+
+## Other tasks
+
+A rare task goes by the same road with the differences from its file. Open the file only when the request is that task.
+
+| Request | File |
+|---|---|
+| Animate a picture; from a first frame to a last one | `references/animate.md` |
+| A scene longer than 30 s, continue a finished take | `references/continuation.md` |
+| A person in frame sings your song with their lips | `references/singer.md` |
+| A 3D cartoon; a cartoon on a TV screen in a reel | `references/cartoon.md` |
+| A product ad | `references/ad.md` |
+| A photo of a hero, a place or a thing for the input | `references/seedream-photos.md` (script `scripts/photo.py`) |
+
+References the steps point to: `references/motion.md` — what the model performs and what it turns into stillness;
+`references/vendor.md` — the vendor's pages, OpenRouter's errors and bills.

@@ -1,36 +1,36 @@
 {
- "project": "my-project",
+ "project": "corner-bakery",
  "brand": "brand.md",
  "jobs_file": "video/jobs.json",
- "outputs": "~/seedance-video/my-project",
+ "outputs": "~/Movies/seedance/corner-bakery",
  "model": "bytedance/seedance-2.5",
  "defaults": {
   "resolution": "480p",
   "aspect_ratio": "9:16",
   "duration": 20,
-  "generate_audio": false,
-  "people": 1,
-  "shots": 1
+  "generate_audio": true,
+  "people": 2,
+  "shots": 5
  },
+ "allow_720p": false,
  "style": "phone",
  "max_lines": 3,
  "max_line_chars": 40,
- "assembly_skill": "",
  "stories": {
-  "reaction": {
-   "about": "one person reacts to something off screen, one take",
+  "first-bite": {
+   "about": "a regular tastes the new pastry at the counter while the bakery's own song plays from the shop radio",
    "lint": [
     "python3",
-    "video/lint_reaction.py",
+    "video/lint_first_bite.py",
     "{prompt}"
    ]
   },
-  "two-talk": {
-   "about": "two people talk, short lines, own sound",
+  "baker-at-dawn": {
+   "about": "the baker alone at dawn, hands in the dough, one line to the camera",
    "status": "not tested — needs a pilot take",
-   "people": 2,
+   "people": 1,
    "generate_audio": true
   }
  },
- "_comment": "Everything here is optional. Without 'generator' the skill uses its built-in OpenRouter generator; set generator.dry_run/run/fetch only if the project has its own spend gate."
+ "_comment": "Example profile of a fictional neighbourhood bakery; copy it to <project>/.claude/seedance-video/profile.json and change what differs. Everything here is optional. 'stories' are the project's own story types: 'lint' is an optional command of the project (here a script the bakery wrote) that sv lint --story first-bite runs on the prompt; a non-zero exit is an error. 'allow_720p': false keeps every take at 480p; set true only after the user's yes. Without 'generator' the skill uses its built-in OpenRouter generator; set generator.dry_run/run/fetch only if the project has its own spend gate."
 }

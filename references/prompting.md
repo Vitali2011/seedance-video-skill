@@ -1,260 +1,237 @@
-# Seedance 2.5 prompts: frame, timing, camera, people, sound, scenarios
+# The prompt of a take on Seedance 2.5
 
-Vendor quotes live in `vendor-volcengine.md` (codes U1–U7, B1–B3) and `vendor-dreamina-openrouter.md`. Label on each
-scenario: **tested** — a paid take came out well; **untested** — a rule from the docs, the first take is a pilot. Full
-prompts for every scenario — `examples.md`.
+Step 2 of the main road (`SKILL.md`). The rules here are the vendor's, each with a quote: the Seedance 2.5 prompt guide
+and the vendor's own prompt skill `sd25-pe` (links in `vendor.md`). On top of them: a few decisions about reels and
+lessons from paid takes, each backed by a take. Want to add a sentence? First find what to strike: the model does not
+perform extra text, it gets lost in it (guide: «If too much content is packed into a given time range, the result may
+contain excessive cuts or omit parts of the plot»). What is marked ✓ is checked by `sv lint`; it also catches lines
+starting with «#» and a template line left out.
+A rare task — singer, cartoon, continuation, ad, animate — keeps its own frame and examples by its own file: where it
+differs from this one, it wins (`SKILL.md`, «Other tasks»).
 
 ## Contents
-1. The frame
-2. Timing and how much happens per segment
-3. Camera
-4. People, hands, faces
-5. Sound and spoken lines
-6. Scenarios: one take · several shots · two people talk · continuing a scene · images as input · no people · styles
-7. What the model cannot do
-8. Moderation refusals
+- Vendor template
+- Frame and place
+- Shots
+- People and faces
+- Time and changes
+- Objects
+- Sound and lines
+- How the model reads text
+- Moderation refusals
+- Worked examples
+- By the 3D draft
 
-## 1. The frame
+## Vendor template
 
-Vendor order (U1): who and what is on the reference images → one overview sentence (who + where + what + style +
-special camera) → time segments by seconds → at the end, what holds for the whole clip (camera, place, sound, mood).
-Dreamina: write the camera before light and mood; contradictions ("locked tripod and aggressive handheld") break the
-take.
+The vendor writes a prompt like this: one sentence "who, where, what happens, style, camera", then the events by
+seconds, then what holds for the whole take («One-Sentence Summary: Subject + Location + Event + Genre/Style + Camera
+movement»; «Detailed Plot Description»; «Additional Notes»). Its basic template is four sentences: «<Subject>
+<performs the main action or event> in <scene and environment>. The visuals present <visual style or mood>. The camera
+uses <shot size, camera position, camera movement, or cuts>. The sound includes <dialogue, ambient sound, sound
+effects, or music>».
 
+Our template is the same, with a first frame and shots on the scenario's seconds. A take with people starts from a photo
+of the whole scene: the picture sets who stands where and how they look, the text sets what moves and where it cuts:
+
+```
+Audio: only [scene sounds], [Name]'s lines and the laughter. No music, background music, BGM, score, instrumental, melody, synth effects or ambient pad.   ← only in a take with sound
+[Who, age as a number] [does what] [where]: [the story in one sentence].
+Use Image 1 as the first frame.                                        ← any take with people or with a detail of the place
+At the start: [each person relative to a thing that does not move: inside/outside, in front/behind, facing what; the story's things in hand]; [the profile's object].
+[Name]: [age as a number], [2–3 visible traits], [clothes].             ← only someone who is not in the first frame
+The visuals look like an ordinary phone video: film grain, authentic skin texture, natural lifelike performance, no excessive beautification or skin smoothing.
+[Name], the whole take: [a job of the hands with a thing: stirs her coffee].   ← one line for everyone but the hero
+Shot 1 | 0-N seconds: [shot size], [angle — where the phone is], [movement]; [who], in natural American English, [delivery], says: {opening line}
+Cut to shot 2 | N-M seconds, as [event of shot 1]: [shot size], [angle — where the phone is], [movement]; [one change of the hero].
+M-K seconds: …                                                         ← the second stage of the same shot, if there is one
+Keep [Name] and [Name]'s positions [relative to a thing] stable. Do not swap [Name] and [Name]'s positions.   ← two people or more
+Maintain continuity in [Name]'s and [Name]'s identities and clothing and [the story's things] in every shot.
+The sound includes [scene sounds, the line, laughter]. No music, background music, BGM, score, instrumental, melody, synth effects or ambient pad. No subtitles.   ← without sound: No audio. No subtitles.
+```
+
+**The realism words** in the «The visuals…» line come from the guide's example («Line-art storyboard example», the
+«Visual Style» line). Earlier takes used our own «natural colours, unretouched skin»; no take has been shot with the
+vendor's words yet. Against a plastic look the same guide also writes a negation: «Strictly exclude: plastic CG,
+glossy overexposed CG.» — it may go as the line before the last, the sound line: the template ends on «No
+subtitles.» ✓ (a waxy, plastic face is the defect viewers notice first).
+
+**Length** — by the vendor's recommendation: «Recommended prompt length: no more than 500 Chinese characters or 1,000
+English words» (API); longer and `sv lint` warns ✓. There is no threshold of our own (the vendor's skill: «Do not
+impose a fixed word limit»), but check for repeats, the frame laid out in words, or a negation with neither the vendor
+nor a past take behind it.
+
+| Rule | Why |
+|---|---|
+| Do not write the length, the aspect ratio or the resolution in the text | Vendor skill: «Do not write aspect ratio, total duration, resolution, frame rate, or the sound toggle into the Prompt» — the job sets them. We deviate in one place: a take without sound says «No audio.», as in the guide's «Negative control» example («No audio.») |
+| One fact — one sentence, once. The exception is where people stand: «At the start», «Keep … stable» and «Do not swap …» repeat it on purpose, that is the vendor's template | Guide: «Avoid inconsistencies in the prompt». Three phrases about one grandpa's legs gave him a second pair of legs. The `sd25-pe` template: «At the start: <state of people, props, and scene>», «Keep <… spatial directions …> stable», «Do not swap the two characters' appearances, clothing, actions, positions, or dialogue» |
+| The other people — one line for the whole take; in the stages only their change, if they have one | Guide: «avoid repeating the same actions». Trial prompts that re-listed all three people in every stage came out at 350–420 words instead of 300 |
+
+## Frame and place
+
+| Rule | Why |
+|---|---|
+| A shot size for every shot from the scenario (`shots[].size`), by the vendor's word in the shot line: wide shot, medium shot, medium close-up or close-up ✓; if needed — how much of the people is seen: «both from the chest up», «the whole porch and both people head to toe» | Guide: «Basic camera and shot terms can be written directly, such as shot size (extreme wide shot/wide shot/medium shot/medium close-up/close-up)». The model does not compute shares of the frame («upper half», «lower third») ✓: two takes asked for that way were both shot closer than asked |
+| A story on a face in a wide shot — send the scenario back: eyebrows and squints read from a medium shot; in a wide shot the reaction is the body's (lowers the mug) | The model shoots what the prompt's events need: with events on a face it comes closer, even when «wide» is written |
+| Who stands where — the «At the start:» line, each person relative to a thing that does not move: inside or outside, in front or behind, facing what, how far: «Brian stands outside the SUV at the open trunk, one step from the bumper, facing the trunk». Not relative to another person («behind his left shoulder», «beside him») and not by the edge of the frame | Vendor skill: «Describe inside/outside, front/back, orientation, distance, and separation relative to stable objects such as doors, tables, vehicles, counters, and roads. Do not rely only on screen-left or screen-right». «One step behind his left shoulder» put the wife inside the car in two takes in a row |
+| In the place — where the people are and the things something happens to, the profile's object and the light. Leave out set dressing «for the look» (pies, cupboards, wallpaper) | In our prompts, lists of set dressing added 30–60 words. For long prompts the vendor puts other things first: «prioritize subject mappings, asset roles, events, and end states» |
+| Any take with people, or with a detail of the place the story needs, is shot from a first frame: a Seedream photo of the whole scene with the people that the user approved (the scenario's «First frame» row), `--first-frame`, the phrase «Use Image 1 as the first frame.» as its own sentence ✓, followed by «At the start: …» — the same layout as on the picture ✓. After that the text is about movement. Do not retell the people's looks or the setting from the picture: a label, the age in the first sentence, the action. People on the picture hold their pose, so each gets a job of the hands with a thing in the text. `--aspect` as the picture's; a first frame and `--ref` do not go together (`sv add-job` refuses) | Guide 2.0: «It is recommended to express spatial relationships through reference images first, reducing complex text descriptions»; guide 2.5: «Prioritize setting the image role through parameters as `first_frame` or `last_frame`»; on an exact picture — «simply state that it should be referenced and avoid repeatedly describing the scene in detail»; the first frame «locks the output video's aspect ratio». Ours: on Flash without a first frame 12 takes of 25 were reshot, with it none of 7; a text review did not predict that defect |
+| The phone is in the hand of someone in the scene or in its usual place: a table, a counter, in a car — the dashboard. Where it is goes into each shot's angle, in the words of `shots[].angle`: «eye level, from a phone on the kitchen table»; from shot to shot the point changes as the scenario says | The reels are shot as if on a phone; five phrases about sides put the camera outside the window of a moving truck. The vendor changes the angle from shot to shot: «front angle», «45-degree oblique side angle», «Medium shot, over-the-shoulder shot» (guide, multi-shot examples) |
+| The profile's object (e.g. a small flag) — small, in the background, one phrase with its place: «a small American flag on the porch post» ✓ (`--object`) | Which object and why is the project profile's call; lint requires its word in the prompt |
+
+## Shots
+
+As many shots in a take as in the scenario (`shots` in `handoff-cd.json`); their number is the project's decision, it
+lives in its profile and in `creative-director`. One continuous shot («one continuous shot», `--shots 1 --rare
+one-shot`) is a rare mode: only when the scenario or a rare task's file names it.
+
+**The main take and a rare road.** Without `--rare` lint treats the prompt as the reel's main take: with sound, with
+the scenario's opening (`--opening`: the second the opening line ends, or 0 — the song opens the reel), with two shots
+or more and with the same lines `{…}` as the scenario — the opening and, with `--line`, the hero's line; otherwise an
+error. A rare road names itself: `--rare` and the name of its file in `references/` (`ad`, `animate`, `cartoon`,
+`continuation`, `singer`) or `one-shot`; lint accepts no other name — a typo would skip the main take's checks.
+
+| Rule | Why |
+|---|---|
+| A shot is its own line with seconds: «Shot 1 \| 0-3 seconds: …», then «Cut to shot 2 \| 3-7 seconds, as <event>: …». The seconds come from `shots[].t` and `shots[].end`, back to back without gaps, whole (section «Time and changes»); `--shots` is the scenario's number of shots ✓ | Guide: «Use timestamps or "Shot N" to divide the video into segments, and describe each segment's specific visuals, camera movement, actions, dialogue»; the vendor's example — «Shot 1 \| 0-2s», «4-9s: Cut to facial close-ups…»; «avoid gaps» |
+| A cut is on the scenario's event: the second, «Cut to» and after «as» the previous shot's `event`. In the scenario `shots[].event` is what the shot ends on (the last one has «end»), so «Cut to shot N» carries the `event` of shot N−1: that event comes last in the line of shot N−1 and is not repeated in shot N | Guide: «For transition shots, clearly specify both the trigger point and the transition method» |
+| The shot line has the shot size, the angle and the movement in the vendor's words (`shots[].size`, `angle`, `move`): wide shot, medium shot, medium close-up, close-up; low angle, overhead shot, first-person perspective; push in, pull out, pan, track, follow, orbit, tilt up; a phone that does not move — «locked-off camera». A rare term — the term and what is seen. «handheld» is not allowed with `--style phone` ✓ | Guide, «Camera language»: «shot size (extreme wide shot/wide shot/medium shot/medium close-up/close-up), camera movement (push in/pull out/pan/track/follow/orbit/dive/pull back/tilt up/handheld shake), and camera angle (low angle/overhead shot/first-person perspective)»; «For overly niche or technical terms, convert them into [term + descriptive explanation]». Camera shake was asked out of the reels |
+| One change of the hero per shot, as per stage; a shot longer than one change is split into stages «M-K seconds:» | Guide: «If too much content is packed into a given time range, the result may contain excessive cuts or omit parts of the plot» |
+| Several shots — only with a picture: by the 3D draft (section «By the 3D draft») or from a first frame (`sv add-job` refuses without a picture ✓); the picture holds faces, clothes and layout across a cut, the text adds «Keep … stable», «Do not swap …» and «Maintain continuity in … in every shot» | The vendor, in a multi-shot example: «Maintain continuity in the identities, number, appearance, clothing, relative heights, spatial positions, and eyelines of all four characters». Text does not hold a place across a cut: a porch railing came out different on the two sides of a cut |
+
+## People and faces
+
+| Rule | Why |
+|---|---|
+| Who is on the first frame — a label and an age in the first sentence; the picture gives the looks. Who is not on it — an age as a number, 2–3 visible traits, clothes. One label to the end | An age in words («25 years younger») gave a son of 25; a new word reads to the model as a new person |
+| A feeling — 2–3 visible cues in plain words, stated positively: the smile fades, the eyebrows go up, «presses her lips together», not «tries not to laugh» | Vendor skill: «Choose a small number of the clearest cues… Do not pile on every possible microexpression»; guide: «Replace intense emotional language… with more neutral wording» |
+| Everything in frame is alive. Every person has, for the whole take, a job of the hands with a thing — the whole hand, not the fingers: stirs coffee, strokes the dog, turns the wheel, holds a mug and drinks tea. Swaying and nodding to the beat ✓, a bitten lip ✓, «rubs her cheeks», «sits and listens», «hides a laugh», «shoulders shaking» do not count as a job, nor does a pose («holds», «stays», «keeps a straight face», «face buried in his arms», «hides her face»): the model does not perform them and the person stands like a picture. Laughing and reacting after a line are fine: that is a change, not a job for the whole take. Where natural, the place has one movement of its own: wind sways the balloons, steam over the mug, cars pass outside the window | A person standing still was the most frequent reason to reject a take. Not performed: «keeps rubbing her cheeks»; a sway and nods — the man stood like a picture 0–17 s; «shoulders shaking» — the girl frozen 0–13 s; even «thumb riffling the stack»; «bobs his head» and «bites her lower lip» on two different video models. The reshoot of the frozen man was cured by «strokes the dog». The vendor brings a place to life the same way: «A light breeze passes through, and sunlight filters through the trees» |
+| Whoever turns to the phone or stands up — name whom they look at: «his eyes on Jen» | Standing up, the hero looked into the lens |
+| No call in the scene ✓. A phone in hand only to start the song by a touch («presses her thumb on the phone»), its back to the camera; the screen is a row in «Objects» | A video call looked staged in a pilot take. A phone in hand without a touch is not caught by lint — a question for the reviewer |
+
+## Time and changes
+
+| Rule | Why |
+|---|---|
+| Stages are whole seconds back to back from 0 to `--duration`, which is `take_seconds`: «0-3 seconds:»; the seconds come from the scenario, fractional ones (2.4; 8.84) to the nearest whole. The last stage ends on `take_seconds` even when the scenario's last shot ends earlier (26.2 s at 27): the take is a fraction of a second longer than the reel ✓ | Guide: «Use 1-second intervals as the basic unit», «avoid gaps»; `take_seconds` is the reel length rounded up (`handoff-cd.json`). A last stage that does not end on `--duration` is a lint error: a forgotten length was once billed at the default length |
+| One main change of the hero per stage; where the next stage depends on it — how it ended: stood up, sat down, put the mug down | Vendor skill: «Assign only one major state change to each stage and clearly state its end state» |
+| An action in general words, without counts and without a beat (a beat ✓ — `unperformable`): «drums both palms on his knees», not «three times», not «to the beat» | Guide: «It is not recommended to use timestamps to control high-frequency actions»; «Give priority to general descriptions» |
+| The last stage is an action that lasts to the last frame: «both keep laughing» | A reached pose is played out as a freeze-frame |
+| Two whole-body changes in a row, each under 2 s — send the scenario back to creative-director | The body breaks (`motion.md`) |
+
+## Objects
+
+| Rule | Why |
+|---|---|
+| As many things as the story needs. A thing has one state; a thing that passes from hand to hand — where it is at the end: «at the end the mug is only in her hands» | Vendor skill: «state the ownership change of the single object». A bowl with two states melted into the air |
+| No lettering, brands or alcohol in the text | Guide: «Text in the video may be misspelled»; brands — a moderation refusal; alcohol — a project rule (profile). Logos the model draws on clothes by itself were accepted, not reshot |
+| Do not name a phone or tablet screen in the text ✓: neither «the screen lights up» nor a player on it. A player on the screen, if needed, is drawn at the edit | Guide: «Text in the video may be misspelled». A take with a player on screen looked like a still picture, not a player; words about the screen lit a light on the phone's back |
+
+## Sound and lines
+
+| Rule | Why |
+|---|---|
+| A line: language, delivery, who speaks, `{text}`; nothing after `}` | Vendor skill: «language + optional regional variety or accent + delivery + speaker + {dialogue}»; guide: «Avoid repeating dialogue words after a line… These descriptions can trigger subtitle generation» |
+| The opening line (`opening` in `handoff-cd.json`) — from the first frame, in the first shot, a stage from 0 s; it ends by `opening.end`, no later than 3.5 s (`--opening`) ✓. A scenario without one (`opening: null`, the song opens the reel) — `--opening 0` ✓. One more line only if the scenario has `line`: the hero's, in a pause of the song (`--line`) ✓. No other lines; without sound nobody speaks or sings ✓ | Whether the reel opens with a line or with the song is the project profile's call; the scenario carries it in `opening`. The song is laid in at the edit; a man «sang along without a voice» in a silent take. Vendor skill for scenes without speech: «characters keep their mouths naturally closed» |
+| A take with sound: the music negation as the vendor's list — the first line and in the sound line | Guide, «Background music generated despite "no BGM"»: «Enumerate related terms… Repeat the audio constraint at both the beginning and the end of the prompt» |
+| «No subtitles» at the end | Guide: «Negative constraints are supported for subtitles and audio control» |
+| Do not describe a song from a speaker or radio in the text: show what is seen — turned, listened | Moderation refusal «output audio may contain sensitive information» |
+
+## How the model reads text
+
+The model draws everything named and holds whatever is said. So:
+
+| Rule | Why |
+|---|---|
+| Write what is there, not what is not. A negation only where the vendor supports it or gives it as a fix (subtitles, sound, «normal human eyes; no glowing eyes»), and against something that already leaked into a past take of this task | Guide: «Use positive descriptions whenever possible. Negative constraints are supported for subtitles and audio control»; against glowing eyes — «Set "normal human eyes; no glowing eyes" as the highest-priority negative constraint». Vendor skill, principle 8: «Do Not Add Unrequested Constraints» |
+| Do not name a thing that must not be in frame, even as «invisible», «imaginary», «mimes»: write the body and empty hands ✓ | «grabs an invisible cord» — a stick grew in his hands |
+| One system of sides: a person's side («his left») next to a side of the frame drew a mirrored room ✓ | A paid take |
+| A size by a familiar thing: «the size of a grapefruit» ✓ | «as wide as half the house» came out a third |
+| No «cinematic», «bokeh», «4K», «handheld», «camera shake», even in a negation ✓ (`--style phone`) | They pull the frame toward film or toward «AI»; camera shake was asked out |
+
+## Moderation refusals
+
+A refusal is free; what to do — step 6 of `SKILL.md`. The vendor: «The generated video may be related to copyright
+restrictions. Please replace the input content and try again»; for us the same prompt passed on a second run, so first
+one retry. Refusals came from: brands and famous characters; a recognisable look (a red beard and freckles on a dancer);
+a song from a speaker described in the text with sound on; a portrait of a real person on the input.
+
+## Worked examples
+
+A prompt shot word for word on Flash 480p from a first frame (the judge accepted it on the first take), one shot with a
+line in a pause of the song — the fallback road without a draft. Shots and an opening line by the template are in the
+«by the draft» sample below. The people's looks are not in the text — they are on the picture. Where a sample differs
+from the template and the tables above (the order of the first lines, the profile's object outside «At the start»), the
+template and the tables are right, not the sample.
+
+**Kitchen, two people, a line, medium shot** — shot word for word on Flash 480p from a first frame (29 s take),
+judge: OK; the line was planned at 18.6–20.3 s and sounded at 18.5–19.8 s in the take's sound.
+
+<!-- lint: --duration 29 --people 2 --audio --style phone --object flag --rare one-shot -->
 ```text
-[Who]: a [age]-year-old [look], [build], [hair], [plain clothes]. [Second person, same pattern, own label.]
-[Format]: vertical 9:16 [ordinary phone video / …], [one continuous take of N seconds / three shots in N seconds], filmed by [who] on [his/her] phone.
-Scene: [place, 3–5 ordinary unbranded things, what is behind the people]. [Light: one source, stated positively].
-[Camera: one move per shot, its start and end framing.]
-0-4 seconds: [one main change; visible end state].
-4-9 seconds: …
-…-N seconds: [an action that lasts until the end].
-Keep [what truly stays: the room, the light, each person's face and clothes] the same throughout. [Who is in frame; each person appears once, no clones, no twins.]
-[Sound line.] No subtitles.
+Audio: only quiet kitchen sounds, the sponge squeaking on plates, clinking plates, Amy's line and their laughter. No music, background music, BGM, score, instrumental, melody, synth effects or ambient pad.
+Amy, 38, washes dishes beside her younger brother Nick and bosses him about how he dries, then hides her tears behind one more order and hugs him.
+Use Image 1 as the first frame.
+At the start: Amy and Nick both stand behind the kitchen island on its far side, facing across it, their eyes on the plates; Amy is behind the steel sink with a white plate and a yellow sponge, Nick is behind the dish rack with a white plate and a checked dish towel. A small grey speaker and a small American flag in a glass jar stand on the windowsill behind them.
+The visuals look like an ordinary phone video: natural colours, unretouched skin.
+The camera is a medium shot, one continuous shot, from a phone held at chest height on the near side of the island facing the sink; both of them from the waist up the whole take; the picture drifts slightly.
+Nick, the whole take until the hug: he keeps drying the white plate with the checked towel, his eyes going between the plate and Amy.
+0-7 seconds: Amy scrubs her plate with the sponge over the sink, glances at the plate in Nick's hands, frowns and taps the rim of his plate with the edge of her plate; Nick smirks and keeps drying.
+7-10 seconds: Amy laughs and rolls her eyes, still scrubbing her plate.
+10-16 seconds: Amy keeps scrubbing; her scrubbing slows down, her smile fades, her eyes drop to her plate.
+16-18 seconds: Amy stops scrubbing, her plate and sponge still over the sink, turns her head to Nick, her lips part, her eyes shining; Nick smiles warmly at her, still drying.
+18-20 seconds: blinking back tears, Amy taps the rim of Nick's plate with the edge of her plate and, in natural American English, quietly, a little lower than usual, half laughing, says: {You missed a spot.}
+20-21 seconds: Nick laughs, his eyes on Amy; Amy lowers her plate and sponge into the sink and lets go.
+21-24 seconds: Amy takes a small step toward the dish rack, wraps one arm around Nick's shoulders and leans her head on his shoulder, her face toward the camera, her eyes closed; Nick puts his arm with the towel around her back, his plate still in his other hand over the dish rack.
+24-29 seconds: Amy laughs with her eyes closed, her cheek on Nick's shoulder, and squeezes his shoulder; Nick pats her back with the hand holding the towel and laughs, until the last frame.
+Keep Amy's and Nick's positions behind the island stable. Do not swap their positions.
+Maintain continuity in Amy's and Nick's identities and clothing, Nick's plate and towel, the speaker and the flag on the windowsill.
+No music, background music, BGM, score, instrumental, melody, synth effects or ambient pad. No subtitles.
 ```
 
-Brackets only for their purpose (U2, B1): `()` music, `<>` sound effects, `{}` spoken lines, `【】` subtitles. Square
-brackets in a finished prompt are a forgotten placeholder. An aside in round brackets is read as music — write asides
-with commas or semicolons.
+## By the 3D draft
 
-**The main thing first.** The model follows the first 2–3 instructions faithfully and loses what comes after ~8
-requirements (practitioner observation for 2.5, not measured by us). So the step the clip rests on and the main
-service negation open their segment; scene decoration comes after. Emotion — 2–4 visible cues per segment, no strong
-words: "extremely", "devastated" give glowing eyes (U1, U7). Split complex stories into several takes (U1).
-
-### How the model reads text
-
-Of two contradicting phrases the model performs either one, and an object named in a negation may get drawn. Vendor:
-"Use positive descriptions whenever possible" and "Avoid inconsistencies in the prompt" (B2, full quotes —
-`vendor-volcengine.md`, §8). In our review of defects in paid takes, contradictions inside the prompt were the cheapest
-class to catch: all of them are found by reading, before any spend (the cold read in `SKILL.md`).
-
-| Rule | How to write | What happened without it |
-|---|---|---|
-| One fact — one wording | Repeating word for word is fine and useful (light "from the first frame to the last", the place label in every shot, the music negation at start and end). Not fine — the same fact in other words or with another meaning; when you edit a line, reread every line about the same thing. "Keep … the same throughout", "only", "never" — only for what truly does not change | "No window in frame" next to "daylight from a window outside the frame" → a window; "the only red thing" next to red magnets → red magnets; "glances at the filmer" without "just above the phone" next to "never looks into the lens" → looks into the lens; "redness around the eyes" with "no tears" → a tear-stained face |
-| Say what is there first | Space is taken by what is described: "the wallpapered wall fills the background from edge to edge". Negating a scene object ("no window", "no cabinets") is only an addition to a positive description, never a replacement; do not name the object anywhere else | Vendor advice; our counts neither prove nor disprove it. A look-alike branded speaker was fixed by describing the shape ("palm-sized … the size of a coffee mug"), not by "unbranded" |
-| Service negations — do write them | "No subtitles", "never cuts", "There is no phone in his hands", "no clones, no twins", "only her hands in frame", "no people, no animals in frame" for an empty scene, "normal human eyes, no glowing eyes" (vendor), "never looks into the lens" — together with a gaze target ("at the speaker", "just above the phone"). These held in practically every take. Sound — §5 | — |
-| Sides — only in frame terms | Where someone stands and faces: "faces the right edge of the frame", "at the left edge of the frame", "in the lower right of the frame". Not "to her left", "her left side" next to frame sides | Mixing "camera to her left … we see her left side" with "stove in the right half" gave a mirrored room. The vendor's guide author: composition as left/right in frame, always say whose side |
-| Age and size — as a number and visible signs | "a 45-year-old man, a few fine lines at the corners of his eyes, short light-brown hair"; size by a familiar object. No arithmetic ("25 years younger than"), no fractions ("as wide as half the house"), no age-pulling words ("greying", "youthful") | "46, greying at the temples" → a son who looks ~60; "twenty-five years younger … youthful" → ~25; "half the house" → a third; "about twelve jars" → ~30 |
-| One place in two generations — not by text | Both times of day or both angles of one place — one generation with a cut from the same spot, or a picture of the place as input ("Several shots", §6) | Two takes of "the same kitchen": "similar, but a different kitchen" for every viewer |
-
-`sv lint` warns about two mechanical cases: sides in two systems, and relative age/size arithmetic. The cold read
-catches the rest.
-
-## 2. Timing and how much happens per segment
-
-Whole seconds, back to back, from 0 to the length (U1: «注意时间轴的连续性» — "keep the timeline continuous"). A
-segment is a time budget, not a cut point: an action may slip by a second (U7). Too little per segment — the model
-invents; too much — it cuts or drops things (U1). For ordinary stories — "stages": one main change and a visible end
-state (U7). Length 4–30 s is a job parameter; if you write it in the text, the same number.
-
-| Rule | What happened without it |
-|---|---|
-| 2–3 changes of state per 20 s; the other segments are a living hold: "stays seated, listening; a slow blink, his breathing, a small smile at the corner of his mouth" | Five segments with five changes — nine face changes in 20 s, "acted" |
-| A hold is not a freeze. Whoever is not acting keeps doing their small thing and answers with the face. Never write "nothing else moves", "freezes", "holds perfectly still" about live people | Practitioner: "'Hold' never means freeze" — "nothing else in the frame moves" gave "a room of mannequins"; observed too: relatives in the background turned to statues |
-| Do not end an action on an accident ("slips", "spills", "catches a sleeve") — the model plays it as deliberate. Write the visible cause and what the person does after | Practitioner: "the model stages it as a deliberate act" |
-| Do not write a big gesture "slowly" — the model still jerks. The hand is already at the face when the segment starts and only shifts, or no gesture; emotion is carried by breathing, blinking, swallowing, gaze | "raises hand slowly over two seconds" — hand to the face in 0.5 s |
-| The last segment is **an action that lasts to the end**, not a reached state: "keeps rocking and giggling", "keeps walking toward the door", "still looking at the box, her smile growing"; or the camera moves, or someone speaks. Something small and alive lasts, not a big gesture | "eyes go wide", "plops down" done in 1 s, then 3 s of frozen frame; `sv sheet` shows it as "near-still". The reshoot with a lasting action was clean. A big gesture "held to the end" gives a hand on the face in the last second |
-| The first segment — the person is already moving "from the very first frame" | Stands like a picture for 0–3 s |
-| Timecodes in 2.5 are honoured: cuts land within ±0.4 s (10 of 11 in a pilot). The vendor's 2.0 advice "no exact timecodes" does not apply to 2.5 | — |
-| The exact moment of a reaction (to a word of a song, a sound) — by shifting at the edit, not by the prompt | The reaction came at 4 s instead of 9–15 |
-
-## 3. Camera
-
-Vendor vocabulary (U1, B2): shot sizes — extreme wide, wide, medium, close, close-up; moves — push in, pull out, pan,
-track, follow, orbit, dive, pull back, tilt up, handheld shake; techniques — one-take, dolly zoom, aerial, FPV, bullet
-time, speed ramp. One move per shot (U5). With several people — around whom the move goes, from where to where (U7).
-
-| Move | How to write | Status |
-|---|---|---|
-| Phone stands still | "the phone leans still against [a fruit bowl]; the framing never moves, never zooms and never cuts" | tested |
-| The filmer walks up and stops | "takes a few ordinary uneven steps toward her and stops about one metre away; the framing bobs slightly with each step" | tested |
-| Slow push-in | Vendor formula «镜头从中景缓慢推进至近景» ("the camera slowly pushes in from a medium shot to a close shot"): "the camera slowly pushes in from a medium shot to a medium close-up, chest up, [the prop] still in frame". **The end framing is required** | untested; without a stop point — a push-in to a full-frame face |
-| Camera in hand | Vendor: "handheld" with no target only gives a "feeling"; say whom it follows and how much it sways (U7). In `phone` style the word "handheld" is banned — it pulls big jerks; instead: "holds the phone by hand at chest height … the framing sways slightly with his hand" | tested |
-| The filmer's route | By seconds only: "from about 8 seconds takes a few ordinary uneven steps around the corner of the table toward him and stops about one metre away". Without a route the frame stands still all 20 s | tested |
-| Follows the hero | "the camera follows [him] from behind as he walks into the kitchen, keeping his head and shoulders in frame" | untested |
-| Orbit, crane, macro (not `phone`) | "the camera slowly orbits a quarter turn clockwise around the mug", "macro close-up", "the camera rises and tilts up to reveal …" — vendor vocabulary (B2, Dreamina) | untested |
-| A cut inside the clip | "Cut to shot 2, 5-10 seconds: medium shot, camera static; …" (round brackets are music, U2). Tell neighbouring shots apart by shot size: two identical static shots get merged into one | tested (cartoon) |
-
-## 4. People
-
-1–5 subjects work best, 6–10 possible but unstable (2.5 guide, U1); the script's limit is 5. Name each person with one
-label and keep it to the end (U5); say where each stands and whom they look at. Several people — the line "each person
-appears once, no clones, no twins" (U1: «禁止生成同款分身、双胞胎效果» — "no identical doubles or twin effect"). The model
-"populates" an empty scene — write "no people, no animals in frame".
-
-| Rule | What happened without it |
-|---|---|
-| Secondary people get their own small action in every segment (eats, pours, fidgets) and are repeated in later segments | Kids at the edges and a partner's hand vanished after ~5 s; relatives in the background froze into statues |
-| Hands: "five fingers on each hand", marks (ring, scar), one action per segment | With these lines, no extra fingers across six hands-only takes |
-| Objects: 1–3 noticeable ones of different shape and colour. Many identical ones ("a row of jars", "before/after") do not read | ~30 jars instead of ~12, no visible before/after |
-| Do not build the story on an object's state ("screen down", "hidden"): the model does not guarantee it | A phone lay screen up with a picture on it |
-| Two heroes of the same sex and age — tell apart by clothes and hair colour, or you get doubles | U1 |
-
-**Faces — for everyone in frame, in every segment, to the end.** If a line names only an action, the model invents
-the face itself: whoever waits or listens goes blank, and a blank face next to a laughing hero reads as sadness. The
-vendor's own model prompt for 2.5 gives a reaction even to the silent: «只用眼神和表情回应» — "answers only with eyes
-and expression" (U1). The rule comes from reviewing takes; check the first take for every face.
-
-- In every segment, every person in frame gets one feeling in a plain word, where they look, and one living detail:
-  "Mark, warm and amused, eyes on his wife, blinking slowly, a small smile spreading".
-- Especially whoever waits while the other acts: eyes on the actor and an answer with the face — a smile, surprise, a nod.
-- At most one change of feeling per segment, "from A to B", on a pause, not mid big move; after a cut the face starts
-  with the feeling it ended on.
-- After the last line or action — what the face does until the end of the clip.
-- At the end of the prompt one positive line: "Every face in the frame stays alive the whole time: natural blinks and
-  breathing, eyes on whoever is acting, small smiles and reactions." Positive, not "don't freeze": the model does not
-  hold visual negations (vendor).
-- Plain words: extremes ("in horror", "fanatically") give glowing eyes (U1, U7).
-
-## 5. Sound and spoken lines
-
-**Sound off** (`--no-audio`, music or voice-over goes on at the edit): no brackets, end with "No subtitles. No audio.".
-
-**Sound on** (`--audio`): sound costs nothing extra, always mono (U3).
-- Music goes on later — negate music with synonyms **at the start and at the end** of the prompt (U1:
-  «一次性穷举音乐类同义词…开头与结尾各写一遍» — "list all music synonyms at once … write them once at the start and once at the
-  end"): "no music, no background score, no song, no melody, no humming". A single "No music" was not enough.
-- Lines in `{}`, before the line — language, manner and who speaks (U7): "he says quietly in natural American English:
-  {Wait... is that me?}". Tone or stage directions after `}` produce subtitles (U1). Voice-over — "(V.O.)" or "off camera".
-- Several speakers — one line per shot or segment, speaker named before each (U1). The vendor gives no line-length
-  limit; a profile limit is an assumption.
-- Scene sound as a line: "[room] sounds only: [cutlery, a chair creak]". Water and echo words add a crackle (U1).
-- A song in the scene text with sound on gets refused as "output audio may contain sensitive information": write "the
-  speakers stay silent in this recording".
-
-## 6. Scenarios
-
-### One take — tested
-One person reacts, a room, the filmer's phone (`examples.md` 1, 3). `--shots 1`: "one continuous take", "never cuts".
-
-### Several shots in one clip — tested (cartoon; live action: the place held in 2 of 3)
-2–4 shots, 5–8 s per shot (Dreamina: 6–8 s per beat), the number of shots stated ("3 shots"), each shot one size and
-one move, people and place repeated with one label (`examples.md` 5, 6). `--shots 3`.
-
-**The place on both sides of a cut.** Text does not hold a layout: when a later shot is taken from another side or
-relies on a detail not visible in the wide shot, the place can change across the cut (e.g. a porch "with white
-railings" came out as a stoop with short handrails in the wide shot and a waist-high railing after the cut; "Keep the
-house … the same in both shots" did not help). Vendor: space by image, not words; a place is a subject with one label
-too (`vendor-volcengine.md`, U5, U1; `vendor-dreamina-openrouter.md`, 2.3). In order of strength:
+The main road: in our side-by-side reviews, takes shot by a grey 3D draft came out clearly better than takes from a
+first frame and text alone. Creative-director hands over a grey draft from Blender (`previz/previz-clean.mp4`: coloured
+figures, shots and cuts on the scenario's seconds) and a photo of the people. The draft goes in with `--motion` as
+Video 1 — the reference for camera, cuts and blocking; the photo goes in with `--ref` as Image 1 — the reference for
+the looks. There is no first frame. The `--video-url` link to the draft is an HTTPS link that serves exactly that file:
+upload it to any host you control (publishing a file is the user's step or needs their yes — `SKILL.md`, «Money»);
+`sv add-job` checks that the link serves the same bytes.
 
 | Rule | Why |
 |---|---|
-| One scene, one emotion — one continuous shot (a push-in changes the size); cuts are for a change of scene or action | U5: a long take for single-scene "文戏" (dialogue/emotion), cuts for twists and fast "武戏" (action). No cut — no seam |
-| Cuts are needed and a later shot shows another side or a hidden detail — a picture of the place as input: `add-job --ref place.png` and in the text "Use Image N as the consistent location", N = its position among `--ref` (same numbering rule as characters, `examples.md` 5) | U5: space by image; Dreamina template "Use [@reference] as the consistent … location". A people-free drawn or generated picture: a frame from your own take is a processed file and may be refused. With a first frame, OpenRouter may drop reference images (`add-job` warns). Several shots without `--ref` — a warning. Untested |
-| The peak does not rest on a place detail that must match across the cut (railings, steps, table): an action with something in hand or something seen big in both shots | The model does not promise the place will match — the meaning must not depend on it |
-| The place as a label with its layout in one line, the label in every shot word for word; in a later shot — where the camera stands in the layout already shown | U5: one label; Dreamina: repeat on every beat. Helps, does not guarantee |
+| The second line (after «Audio:») is the vendor's sentence: «Use the 3D clay-model reference video Video 1 as the only reference for the entire video's camera movement, shot rhythm, shot-size changes, subject motion and camera blocking. Strictly preserve the shot order, … Do not change the shot structure or add new shots. Do not reference the visual content of Video 1.» ✓ | Guide, «3D clay-model reference/rendering»: «Refer to the camera movement and motion in [Video 1]…» — name what is taken from the draft. In our draft takes every cut of a 10-shot draft (9 cuts) and of a 5-shot draft (4 cuts) landed within 0.05 s of the draft's cut |
+| Each person is mapped to the figure of their colour: «Map Norm, the old man in the plaid trapper hat from Image 1, to the orange model in Video 1» — names and colours from `people` in the draft's record `<reel>/previz/previz-clean.json`; the cold reviewer checks this (lint cannot); a thing without a reference of its own as well: «The blue model in Video 1 is a newer blue pickup truck with its headlights on» | Guide: with reference pictures the mapping is written out («… in [Image 1] … the red model in [Video 1]»). A blue car without a description changed its look from shot to shot |
+| The looks — the line «The appearance of … must strictly reference Image 1; maintain continuity in their identities and clothing … in every shot» ✓ (Image 1 named) | Guide: «Even when a 3D clay-model video is provided, describe the desired generated video content in detail for better results»; the input number follows the upload order, «Image 1 / Video 1» |
+| Shots and seconds exactly as in the draft (`--shots`, `--duration` = the draft's length ✓): «Shot 1 \| 0-2 seconds: …», «Cut to shot 2 \| 2-4 seconds: …»; in each shot — what everyone in frame does | A figure that does not move in the draft gets an action only from the text |
+| No first frame and no continuation words («Continue Video 1», «last frame») ✓ | The draft is a reference, not a take to continue; a first frame serves another task (the vendor keeps the modes apart) |
+| Sound, «Keep … Do not swap …», «No subtitles» as in the template ✓; «At the start» is not needed — the draft holds the layout | The same lines of the vendor's template |
 
-Review a clip with cuts by the frame pairs around each cut (`SKILL.md`, step 6).
+**By the draft: a car, two people, 5 shots** — shot on Flash 480p by a 3D draft (25 s take), judge: OK, every cut
+within 0.05 s of the draft's cut; 2.07 USD. Removed from the paid prompt since then: what the model did not play and
+`sv lint` now catches («bobs his head a little», «bites her lower lip»); the realism line now uses the vendor's words,
+and the tap is «presses her left thumb on it»; an overtaking car left the last shot — no more than two events in a shot
+(of six actions asked in that shot, the take played three). With these changes it has not been shot again.
 
-### Two people talk — tested (cartoon), live action untested
-Two in frame, each with a short line, before each — who, how, in which language; lines do not overlap
-(`examples.md` 5, 10). `--people 2 --audio`.
-
-### Continuing a scene: the previous take as Video 1 — tested (cartoon)
-The main way to make a scene longer than one take without a seam. The new clip continues a video, not a picture: the
-model sees the motion, sound and poses of the previous clip. Tested through OpenRouter on 2.5 (billed at the
-with-video rate, clean seams). Live-action video with people has not been done this way yet.
-
-```bash
-sv add-job part2 p2.txt --about "…" --extend <outputs>/part1/1.mp4 --video-url https://…/part1.mp4 [--ref hero.png]
+<!-- lint: --duration 25 --people 2 --shots 5 --opening 2 --line 22-23 --audio --style phone --object flag --motion previz-clean.mp4 -->
+```text
+Audio: only the quiet hum of the car and its heater, Katie's line, Norm's line and their laughter. No music, background music, BGM, score, instrumental, melody, synth effects or ambient pad.
+Use the 3D clay-model reference video Video 1 as the only reference for the entire video's camera movement, shot rhythm, shot-size changes, subject motion and camera blocking. Strictly preserve the shot order, camera position changes, movement patterns and pacing of Video 1. Do not change the shot structure or add new shots. Do not reference the visual content of Video 1.
+Map Norm, the old man in the plaid trapper hat from Image 1, to the orange model in Video 1, and map Katie, the red-haired young woman in the cream beanie from Image 1, to the teal model in Video 1. Use the inside of the car from Image 1 as the inside of the dark-red car model in Video 1, and the snowy street behind its rear window as the street in Video 1. The white cylinder in Video 1 is Katie's paper coffee cup; the black slab is her smartphone, its back to the camera.
+Norm, 84, drives his old sedan very slowly through the first snow of the year with his granddaughter Katie, 24, beside him; she presses her thumb on her phone, he drives on, then turns to her with raised eyebrows, turns the radio up and they laugh.
+The visuals look like live-action footage of real people: film grain, authentic skin texture, natural lifelike performance, no excessive beautification or skin smoothing; flat grey daylight; outside the windows a quiet American suburb in light falling snow slides slowly past.
+Norm, the whole take: he steers with small movements of the wheel, leaning toward the windshield.
+Katie, the whole take: her right hand, next to her door, keeps the coffee cup on her knee between lifts; her left hand, next to Norm, keeps the phone upright at her chest.
+Shot 1 | 0-2 seconds: medium close-up of Katie, eye level, from the middle of the dashboard, locked-off camera; Katie, her head turned to Norm, in natural American English, teasing and half laughing, says: {Grandpa, we're going fifteen.}
+2-3 seconds: she looks down at the phone in her left hand, presses her lips together and presses her left thumb on it.
+Cut to shot 2 | 3-9 seconds, as her thumb presses the phone: medium shot of both of them, eye level, from the middle of the dashboard, slow push in; Norm squints at the road ahead; the street in the rear window is empty; Katie watches him sideways, lifts the cup to her mouth to hide a grin, then lowers it.
+Cut to shot 3 | 9-15 seconds: medium close-up of Norm, eye level, from the middle of the dashboard, slow push in; his eyes on the road, then his eyebrows go up and his mouth opens a little, and he slowly turns his head to Katie, blinking at her.
+Cut to shot 4 | 15-18 seconds, as Norm turns to her: medium close-up of Katie, eye level, from the middle of the dashboard, locked-off camera; she bursts out laughing and lifts the coffee cup in front of her mouth, her eyes on Norm.
+Cut to shot 5 | 18-22 seconds: medium shot of both of them, eye level, from the middle of the dashboard, locked-off camera; Norm's right hand leaves the wheel, reaches down toward the dashboard, his wrist turning, and returns to the wheel.
+22-23 seconds: his eyes on the road, Norm shakes his head and, in natural American English, in a low grumble, says: {He'll learn.}
+23-25 seconds: Katie laughs behind her cup, Norm grins at her, and both of them keep laughing until the last frame.
+Keep Norm in the driver's seat behind the steering wheel and Katie in the front passenger seat in every shot. Do not swap their positions.
+The appearance of Norm and Katie must strictly reference Image 1; maintain continuity in their identities and clothing, the paper cup, the phone, the red shovel on the back seat and the flag sticker in the rear window in every shot.
+The sound includes the hum of the car, Katie's line, Katie's laugh, Norm's line, then their laughter. No music, background music, BGM, score, instrumental, melody, synth effects or ambient pad. No subtitles.
 ```
-
-| Rule | Why |
-|---|---|
-| The input is the **untouched** take file, byte for byte as `sv run` downloaded it. No trimming, joining or re-encoding | The vendor trusts faces only in its own «原始产物» ("original output"); the file carries a signed C2PA manifest that ffmpeg drops — a trimmed tail was refused as "may contain real person", the whole file was accepted. `add-job` checks the manifest |
-| HTTPS link only (`--video-url`): the file must be published at a public link and removed after generation | OpenRouter: "Only HTTPS URLs are allowed". Publishing the file is the owner's step or needs their yes |
-| No aspect ratio — Video 1 sets it | Otherwise "ratio not valid… extension"; the script drops `aspect_ratio` itself |
-| First sentence: "Video 1 is the previous shot of this film. Continue Video 1 after its last frame: the first frame of this clip directly continues the last frame of Video 1 — the same poses and facing, every object exactly where it lies, the same background, the same camera position, framing and light." Call it "Video 1", not "reference video" | "Extend forward" is ambiguous (the vendor's 向前 means toward the start); "reference video" turns the task into a reference. `add-job` refuses without the sentence |
-| After it — only what happens **next**: do not repeat the finished action or line of the previous clip; no editing words (replace, edit, instead of, remove … from the shot) | The model repeats a finished beat (practitioners); editing words next to an input video may switch the task to video editing — assumption from an error message, untested |
-| The link serves exactly this file: `add-job` and `run` download it for free and compare its sha256 with the file the price was computed on; mismatch or empty link — `run` will not send. Same resolution as the job | Otherwise you pay to continue someone else's clip, and a bill above the reserve stops the approval |
-| Price: (input seconds + output seconds) × the with-video rate. The vendor has a minimum token floor for video input (table behind a login): on a short link the bill may be slightly above `sv price`; the ×1.25 reserve covers it. 480p: ≈ $0.0615 per second of input and output together — 8 s on 8 s = $0.98 vs $0.83 without video; 12 s input — $1.48 for 12 s out. `sv price` computes it | Volcengine «模型价格» ("model pricing"); matched real bills to the cent. The input cannot be shortened (trimming loses the manifest), hence **6–8 s links** |
-| A chain is 2–3 links, then a new take from the character images, opened with a 1–2 s insert (a detail, another person) | Faces degrade link by link (vendor, for 2.0; not measured for 2.5); breaking a chain without an insert visibly "jumps" |
-| A continuation inherits the shot size of the last frame; closer — by a push-in inside the link | Observed |
-| End a link at a clean point of motion, not mid-pose; a started state (wet, floury) is repeated in every next link | The next link continues exactly the last frame |
-| Reshooting a link means reshooting all later links | A new take changes the last frame |
-| Seam at the edit: trim ~6 frames at the end of the old clip and 1 at the start of the new | Without it the end of the previous clip flashed for ~0.25 s. 6/1 is from the vendor's 2.0 guide («对前段视频末尾删减 6 帧，对后段视频开头删减 1 帧» — "trim 6 frames off the end of the earlier clip and 1 frame off the start of the later one"); no number for 2.5 — assumption |
-
-**Fallback — the last frame as a picture** (`--first-frame-from <job>/<n>.mp4`): when the file cannot be published.
-Weaker: a frame has no motion or sound, and it is already a new file — a large face may be refused by moderation ($0).
-The vendor's own API has `return_last_frame`; OpenRouter does not expose it for 2.5. The first frame sets the aspect ratio.
-
-### Images as input — untested through OpenRouter on 2.5
-| Mode | Flag | How to write the text |
-|---|---|---|
-| Bring a picture to life (first frame) | `--first-frame pic.png` | Only what changes; "keep the person, the clothes, the place … exactly as on the first frame" (`examples.md` 7) |
-| First and last frame | `--first-frame a.png --last-frame b.png` | The path between them by seconds (`examples.md` 8) |
-| Character, product, place images | `--ref a.png --ref b.png` | "Max is the toddler boy on Image 1: same face…; same outfit all film" (`examples.md` 5); 2–3 portraits per character (Dreamina) |
-
-- **Each image gets one role in words: what to take and what not to.** "Take only the face, hair and clothes from
-  Image 1, not the background or the pose"; "Use Image 2 as the consistent location; take its layout and furniture,
-  not its light". Without the "not" the model takes everything from the image (practitioners — "what not to copy").
-  One element — one file; at most 4–5 images per clip (U5: do not fill the reference budget).
-- **The text does not re-describe what is already in the image:** two sources for one element, and the model picks
-  either. The text is a label and an action.
-- If it does not work — first remove an extra image, do not add text.
-- No photos of real people (vendor). Even a generated realistic portrait may be refused as "real person" ($0); a drawn
-  one passes.
-- A sheet with several angles of one character risks doubles (vendor); each angle a separate image.
-- On OpenRouter `frame_images` outrank `input_references`: with a first frame the request is image-to-video and
-  reference images may be ignored (OpenRouter video-generation guide). Do not mix without a pilot take.
-- The job's aspect ratio — as the image's.
-- An image larger than the output resolution gives artefacts; PNG is safer than JPG (2.5 guide).
-
-### No people, or hands only — tested
-Hands, objects, a table. `--people 0`, "only her hands in frame, no faces", "five fingers on each hand" (fingers are
-the main hand defect; the vendor's own example negates «多余手指、手指粘连» — "extra fingers, fused fingers").
-
-### Styles: phone, film, cartoon
-| Style | Flag | Key | Avoid |
-|---|---|---|---|
-| UGC / phone video | `--style phone` | `phone-look.md` in full | "cinematic", "handheld", "smoothly", "4K" |
-| Ad, film, nature | `--style plain` | One style line at the start ("commercial product film, warm natural light"), vendor camera vocabulary, one light "from the first frame to the last" | Contradictions ("locked tripod and aggressive handheld", Dreamina); studio and franchise names |
-| 3D cartoon | `--style plain` | "A stylized 3D animated family film … only the characters are stylized 3D animated characters, the world is realistic and beautifully lit"; "same outfit all film"; drawn character images; "Slow, small movements; never runs" | Without naming the style the model drifts to realism (vendor: "style drifting"); realistic portraits as input |
-
-## 7. What the model cannot do or does badly
-
-| What | What to do |
-|---|---|
-| Exact text in frame | Letters get garbled (U1) — add text at the edit |
-| More than 4 people | Split into takes or keep some people at the frame edge |
-| Fast stunts, running, jumps | 2.0 recommends slow, small movements (U5); not separately documented for 2.5 |
-| 1080p and draft mode through OpenRouter | No: 480p and 720p only (OpenRouter catalogue). Draft 480p → 1080p — vendor API only |
-| Subtitles in vertical video | More frequent than in horizontal (U5); keep "No subtitles." and check the frames |
-| Audio reference, video editing | Available from the vendor directly; not confirmed for 2.5 through OpenRouter (`vendor-dreamina-openrouter.md`, 3.4). Extending with the previous take works through OpenRouter — §6 |
-| Silence with sound on | Music negations are no guarantee: in 4 of 9 takes with sound the model added its own music or humming. Listen and cut to a clean second at the edit; if sound is not needed — `--no-audio` |
-| A separate negative-prompt field, `camera_fixed`, seed as a repeat guarantee | Not in 2.5; OpenRouter accepts a seed but does not promise a repeat |
-
-## 8. Moderation refusals
-
-A refusal costs $0 (OpenRouter: "failed generations are not billed"). It is a signal to remove the recognisable thing,
-not to hide it.
-
-| In the scene | Refusal | What helped |
-|---|---|---|
-| Record player, brands, known characters | "may be related to copyright restrictions" | Ordinary unbranded things |
-| Candles on a cake + family at the table | "copyright": the model invents singing "Happy Birthday" | No candles, plus "Nobody at the table sings, claps or cheers" |
-| A song from speakers in the scene text with sound on | "output audio may contain sensitive information" | "the speakers stay silent in this recording" |
-| Realistic portrait as input | "real person" | A drawn portrait |
-| A bare list of names (testing how names are voiced) | "output audio may contain sensitive information" | Names only inside scene lines: "Happy birthday, Sam!" |
-| A trimmed or joined take as Video 1 | "may contain real person" | The untouched take file (§6, "Continuing a scene") |

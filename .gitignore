@@ -1,9 +1,31 @@
+# keys
 .env
 .env.*
+
+# media: takes, drafts, songs, photos, contact sheets
 *.mp4
 *.mov
+*.webm
+*.mp3
+*.wav
+*.m4a
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# run artefacts
+jobs.json
+spend.jsonl
+photos.jsonl
+take/
+take-r*/
+previz/
+
+# python
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# os
 .DS_Store
-jobs.json

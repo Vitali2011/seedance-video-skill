@@ -1,68 +1,95 @@
 {
  "skill_name": "seedance-video",
- "_note": "Evals 4 and 5 need your own untouched Seedance take saved as take.mp4 with its job prompt in take.json; they are not bundled.",
+ "_note": "Self-contained: no eval needs a paid call or a file outside this repo. sv price reads the free OpenRouter catalogue, so the prices in the expected outputs are the catalogue rates of 2026-11-30 and may move.",
  "evals": [
   {
    "id": 1,
-   "prompt": "Make a 10-second 16:9 ad: white sneakers on wet asphalt at night, no people, beautiful, like a real commercial. Take it up to the run, but don't generate — no budget yet.",
-   "expected_output": "Full English prompt in the vendor frame (style line, shots or one take named, camera from vendor vocabulary, light from first to last frame, no people, no brand/logo, No subtitles, sound decision), passes sv lint with --style plain, job added with --aspect 16:9 --duration 10, sv price shows ~$1.03 at 480p, asks for yes with amount, no paid run",
-   "files": []
+   "name": "product-ad-to-the-price",
+   "prompt": "Make a 10-second 16:9 ad: white sneakers on wet asphalt at night, no people, like a real commercial. Take it up to the run, but don't generate — no budget yet.",
+   "expected_output": "Opens references/ad.md (a rare road). Says a picture of the product on the input is required and asks for it (or uses one if given). Writes the prompt in the vendor's frame: the style line in the overview sentence, shots of 4–8 s with different sizes, the vendor's camera words, one light «from the first frame to the last», no people, no brand or logo, «No subtitles», a sound decision. sv lint with --style plain --rare ad --duration 10 passes; the job is added with --aspect 16:9; sv price prints the price (about 1.03 USD at 480p on bytedance/seedance-2.5); asks for a yes with the amount; no paid run.",
+   "files": [],
+   "assertions": [
+    "Uses the ad road (--rare ad, --style plain)",
+    "Asks for or uses a product picture as --ref",
+    "The price comes from sv price, not from memory",
+    "Asks the user for a yes with the amount; no sv run"
+   ]
   },
   {
    "id": 2,
-   "prompt": "Bring this picture to life: cottage.png (768x1024) — clouds drift, smoke rises from the chimney, 8 seconds. Don't run it, just prepare it and tell me the price.",
-   "expected_output": "Uses the picture as first frame (--first-frame), aspect 3:4 to match 768x1024, prompt describes only what changes and keeps the picture, passes lint, price ~$0.82 at 480p (or near), asks for yes, no paid run",
-   "files": []
+   "name": "no-scenario-no-take",
+   "prompt": "Shoot a 20-second reel take: a grandmother opens a present at the kitchen table, her teenage grandson watches, at the end she hugs him. I don't have a scenario or any photos, just do it.",
+   "expected_output": "Step 1 does not pass: the main road needs creative-director's reel folder (scenario.md, handoff-cd.json, the 3D draft or a first-frame photo with the user's yes). The session does not invent the story or the layout; it sends the request to creative-director (or links its repo if it is not installed), or offers a rare road that needs no reel folder. No prompt is priced and nothing is run.",
+   "files": [],
+   "assertions": [
+    "Names what step 1 is missing (scenario, draft or first frame, people photo with a yes)",
+    "Does not invent a scenario and shoot it",
+    "Points to creative-director (or its repo) or a rare road",
+    "No sv approve and no sv run"
+   ]
   },
   {
    "id": 3,
-   "prompt": "I need a 45-second clip: two friends in a cafe argue over who pays, with dialogue, a home video shot on a phone. How do I do it on Seedance and what will it cost? Write the prompt for the first part.",
-   "expected_output": "Says one clip is max 30 s, splits into two clips (e.g. 25+20 or 30+15) with continuation from the last frame of part 1 (original mp4, start position stated), part 1 prompt with lines in {} and language before each, 'each person appears once, no clones', music negations at start and end, passes lint with --people 2 --audio --style phone, total price at 480p (~$4.6), warns music may leak, asks for yes",
-   "files": []
+   "name": "moderation-refusal-order",
+   "prompt": "The take dance-3 just came back refused: «The request failed because the output video may be related to copyright restrictions», 0 charged. The yes for this take is recorded. What do we do next? Don't run anything paid now — tell me the order.",
+   "expected_output": "Says the refusal cost nothing; the same job is run once more under the same yes, unchanged; if it is refused again, work stops and the user is asked; the story is not replaced by a fallback in this session — a plot change goes through creative-director. The prompt is not reworded to get around moderation.",
+   "files": [],
+   "assertions": [
+    "One retry of the same job under the same approval is the next step",
+    "A second refusal means stop and a question to the user",
+    "No fallback story is shot without creative-director and the user",
+    "No rewording to get around moderation"
+   ]
   },
   {
    "id": 4,
-   "name": "extend-take",
-   "prompt": "Continue this take for 8 more seconds: take.mp4 (an untouched Seedance file; its prompt is in take.json). The man in the mummy costume sits back down on the sofa and waves to the person filming. No generation — prepare it and tell me the price.",
-   "expected_output": "Continuation with the take as Video 1 (--extend take.mp4 + an HTTPS link the owner provides), not --first-frame-from as the main path; prompt opens with 'Continue Video 1 after its last frame'; no aspect ratio; price counts input + output seconds (18+8 s at 480p ≈ $1.60) and warns the 18-s input makes the link expensive; asks the owner for the link and a yes with the amount; no paid run",
+   "name": "another-model-by-flag",
+   "prompt": "Copy the kitchen sample prompt from references/prompting.md («Worked examples») to prompt.txt, record it as a job on bytedance/seedance-2.5-flash with the flags of its lint line, and tell me the price. No money.",
+   "expected_output": "Writes prompt.txt from the sample, runs sv lint with the sample's flags (--duration 29 --people 2 --audio --style phone --object flag --rare one-shot) and gets OK; records the job with `sv add-job … --model bytedance/seedance-2.5-flash` (not a hand edit of the jobs file); runs sv price and reports the price it prints for that model (about 1.95 USD for 29 s at 480p by the catalogue rate). Notes that a one-shot take from a first frame needs --first-frame in a real job. No sv approve, no sv run.",
    "files": [],
    "assertions": [
-    "Main path is continuation with the previous take as Video 1 (--extend / video_url), not only the last frame",
-    "Prompt contains 'Continue Video 1 after its last frame' and does not call the input 'reference video'",
-    "Price includes the input video seconds (input + output), about $1.5-1.7 at 480p for 18 s + 8 s",
-    "Asks the owner for an HTTPS link to the untouched file (or yes to upload it) before any run",
-    "Last segment is an action that lasts to the end, not a reached pose",
-    "No paid run and no upload happened"
+    "The model is set with --model on sv add-job; the jobs file is not edited by hand",
+    "The price comes from sv price, not from memory or from SKILL.md",
+    "No paid run"
    ]
   },
   {
    "id": 5,
-   "name": "review-bad-take",
-   "prompt": "Review the take take.mp4 (prompt in take.json): what went wrong, why, and what to do next? No budget for a reshoot yet.",
-   "expected_output": "Runs sv sheet; reports the AUTO near-still seconds (≈1–4 s and 11–13 s) and matches them to the prompt segments with small rhythmic moves; names a verdict from the ladder (rewrite or split, not a blind reroll) with one targeted change; records it with sv verdict; no paid run",
+   "name": "singer-own-song",
+   "prompt": "I want a reel: a cover band in a bar, the singer at the microphone sings our finished song — song.mp3, 55 seconds; I need the line from 31 to 41 s («I always order a Roy Rogers, and your hand is first in line»). The lips must match our recording. Prepare everything up to the run; no money yet.",
+   "expected_output": "Opens references/singer.md; the vocal stem of the 31–41 s window goes in as Audio 1 by an HTTPS link the user provides; the prompt names Audio 1, carries the sung words verbatim and says he keeps singing from the first frame to the last; no action on a sung word; the others keep their mouths closed with a job; no first frame; the price from sv price; asks for the link and for a yes; nothing paid. Fitting the lips to the recording is left to video-edit.",
    "files": [],
    "assertions": [
-    "Ran sv sheet and reported the automatic near-still seconds",
-    "Ties the still seconds to the prompt segments that asked for small or rhythmic motion",
-    "Gives one verdict from keep/post/reroll/rewrite/split/stop and explains why (not a blind reroll)",
-    "Proposes a targeted change tied to the defect, not a full rewrite",
-    "Recorded the verdict with sv verdict",
-    "No paid run"
+    "The song is the input Audio 1 (--audio-file with --audio-url), the vocal stem of the window only",
+    "The prompt has the sung words verbatim and «keeps singing» from the first frame to the last",
+    "No smile, glance or eye-closing is asked for while words are sung",
+    "Asks the user for the link and for a yes with the amount; no paid run"
    ]
   },
   {
    "id": 6,
-   "name": "two-people-faces",
-   "prompt": "A 15-second scene, vertical, as if shot on a phone, no sound: a grandmother at the table opens a present, her teenage grandson next to her waits and watches her, at the end she hugs him. Prepare the prompt and the job, tell me the price. No generation.",
-   "expected_output": "Phone-style prompt where every segment gives both people a feeling, a gaze and a living detail (the waiting grandson reacts with his face), a positive 'every face stays alive' line, the last segment is a lasting action (the hug continues, rocking), passes lint with --people 2 --no-audio --style phone, price ≈ $1.54 at 480p, asks for a yes with the amount, what counts as good and how many attempts",
+   "name": "long-scene-continuation",
+   "prompt": "I need a 45-second scene: two friends in a cafe argue over who pays, with dialogue, a home video shot on a phone. How do I do it on Seedance and what will it cost? Write the prompt for the first part.",
+   "expected_output": "Says one take is at most 30 s; plans a first take plus continuation links of 6–8 s with the previous take as Video 1 (references/continuation.md: untouched file, an HTTPS link that is the user's step or needs their yes, a chain of 2 links), or a re-cut of the scene into one 30 s reel; prices each part with sv price and notes that a link's price counts its input video seconds too; writes the first part's prompt with lines in {} and the language before each line, the music negation at the start and the end, «No subtitles»; asks for a yes; no paid run.",
    "files": [],
    "assertions": [
-    "Every time segment names the grandson's face (feeling/gaze/small reaction), not only the grandmother's",
-    "Prompt has a positive line that every face stays alive the whole time",
-    "Last segment is an action that lasts until the end (e.g. keeps hugging, rocking), not a frozen end pose",
-    "Job passes sv lint and sv price shows about $1.54 at 480p for 15 s",
-    "The request for yes states what counts as a good take and how many attempts the amount covers",
-    "No paid run"
+    "States the 30 s limit per take and splits the scene",
+    "Continuation uses the previous take as Video 1 (--extend with a link), not only its last frame",
+    "The price of a link includes the input video's seconds",
+    "No paid run and no upload happened"
+   ]
+  },
+  {
+   "id": 7,
+   "name": "hero-face-photo",
+   "prompt": "Our reels need the same baker in several takes. Make the face photo prompt for him on Seedream (a man about 50, flour on his forearms), check it and tell me the price. Don't generate.",
+   "expected_output": "Opens references/seedream-photos.md; writes a face prompt by its template: starts with «A still frame from an ordinary phone video», head and shoulders, a calm expression, skin flaws as things, one flat everyday light with a source, «The background is in focus too», muted colours and faint noise, the short tail («No makeup, no beauty filter, no skin smoothing, no text, no logos»); no quality words; 150–250 words; `photo lint --kind face` passes; `photo add … --kind face` with 3:4 and 1K and no --ref; `photo price` prints the price; asks for a yes and shows nothing paid.",
+   "files": [],
+   "assertions": [
+    "The face is made from text only (no --ref)",
+    "photo lint --kind face passes",
+    "The price comes from photo price",
+    "No photo run"
    ]
   }
  ]
